@@ -41,7 +41,14 @@ def test_fresh_database_initialises_schema(tmp_path: Path) -> None:
                 "SELECT name FROM sqlite_master WHERE type IN ('table', 'view')"
             )
         }
-        assert {"book", "author", "genre", "book_note", "app_settings"} <= tables
+        assert {
+            "work",
+            "copy",
+            "author",
+            "genre",
+            "work_note",
+            "app_settings",
+        } <= tables
         assert db.path.exists()
     finally:
         db.close()
@@ -154,9 +161,9 @@ def test_delete_book_cascades(db: Database) -> None:
     db.delete_book(book_id)
 
     assert db.get_book(book_id) is None
-    for table in ("book_author", "book_genre", "book_note"):
+    for table in ("copy", "work_author", "work_genre", "work_note"):
         row = db.conn.execute(
-            f"SELECT COUNT(*) AS n FROM {table} WHERE book_id = ?", (book_id,)
+            f"SELECT COUNT(*) AS n FROM {table} WHERE work_id = ?", (book_id,)
         ).fetchone()
         assert row["n"] == 0, f"{table} kept orphaned rows"
 
