@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import multiprocessing
+import sqlite3
+
 from nicegui import app, ui
 
-from . import config, state
+from . import backup, config, state
 from .db import Database
 from .ui import book_form, browse, settings
 
@@ -27,7 +30,23 @@ def _register_pages() -> None:
         settings.render()
 
 
+def _startup_backup() -> None:
+    """Back up the library before it is opened, so before any conversion runs.
+
+    A failure must not lock the user out of their library: it is kept in
+    ``state`` for the UI to report.
+    """
+    # The native window's subprocess may re-run main() (run.py, python -m).
+    if multiprocessing.current_process().name != "MainProcess":
+        return
+    try:
+        backup.backup_on_startup(config.db_path(), config.backup_dir())
+    except (backup.BackupError, sqlite3.Error, OSError) as error:
+        state.startup_backup_error = str(error)
+
+
 def main() -> None:
+    _startup_backup()
     # The legacy-import offer (DATA-001) only makes sense on a first start:
     # the check has to run before Database() creates the new file.
     if not config.db_path().exists():

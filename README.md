@@ -37,13 +37,21 @@ The library is stored outside the source tree, so it survives re-clones and
 
 | What | Linux (XDG) | Windows |
 |------|-------------|---------|
-| `library.db`, UI storage | `~/.local/share/hollowshelf/` | `%LOCALAPPDATA%\hollowshelf\` |
+| `library.db`, `backups/`, UI storage | `~/.local/share/hollowshelf/` | `%LOCALAPPDATA%\hollowshelf\` |
 | `book_cache.db` (disposable) | `~/.cache/hollowshelf/` | `%LOCALAPPDATA%\hollowshelf\Cache\` |
 
 Override the data directory with `HOLLOWSHELF_DATA_DIR` or
 `uv run hollowshelf --data-dir PATH` (the cache then moves under it too).
 If a library from an older version exists at `<repo>/data/library.db`, the
 first start offers a one-time import; the original file is left untouched.
+
+### Backups
+
+Every start saves a copy of the library to `backups/` in the data directory and
+keeps the newest 10. If a backup fails, the app still starts, tells you, and
+leaves the older backups alone. **Settings → Back up now** saves a copy to any
+path you choose. Each backup is a complete `library.db`, including your email
+and API key.
 
 ## Layout
 
@@ -54,6 +62,7 @@ src/hollowshelf/
   cli.py                   # entry point: --data-dir, storage env, then the app
   app.py                   # builds the DB, registers pages, runs the native window
   config.py                # paths (platformdirs) and constants
+  backup.py                # automatic startup backups + "Back up now"
   db.py                    # schema init, settings, book/note CRUD, FTS search
   book_client.py           # Open Library / Google Books lookup client
   state.py                 # shared DB handle + lazily-built API client
@@ -61,7 +70,7 @@ src/hollowshelf/
     common.py              # header/nav, option maps, first-run prompt
     browse.py              # library grid + search/filter
     book_form.py           # add/edit form, API lookup, markdown editors, journal
-    settings.py            # name/email + storage info
+    settings.py            # name/email, API key, backups, storage info
 ```
 
 ## Notes

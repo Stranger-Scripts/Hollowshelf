@@ -57,6 +57,11 @@ def db_path() -> Path:
     return data_dir() / "library.db"
 
 
+def backup_dir() -> Path:
+    """Automatic startup backups (DATA-003)."""
+    return data_dir() / "backups"
+
+
 def cache_path() -> Path:
     return cache_dir() / "book_cache.db"
 

@@ -342,8 +342,8 @@ Pri **M** · M1 · Status `Open` · Verify T
 
 **DATA-003: Backups**
 *As the owner, I want automatic and on-demand backups.*
-Pri **M** · M1 · Status `Open` · Verify T
-- On startup the app takes a backup with the SQLite backup API, keeping the last N copies (proposed default: 10).
+Pri **M** · M1 · Status `Verified` · Verify T
+- On startup the app takes a backup with the SQLite backup API, keeping the last 10 copies.
 - A "Back up now" action writes to a path I choose.
 - A backup opens as a valid Hollowshelf database.
 

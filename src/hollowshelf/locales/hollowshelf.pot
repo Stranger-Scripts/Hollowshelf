@@ -1,22 +1,3 @@
-# Translations template for PROJECT.
-# Copyright (C) 2026 ORGANIZATION
-# This file is distributed under the same license as the PROJECT project.
-# FIRST AUTHOR <EMAIL@ADDRESS>, 2026.
-#
-#, fuzzy
-msgid ""
-msgstr ""
-"Project-Id-Version: PROJECT VERSION\n"
-"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-11-15 15:34+0100\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=utf-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Generated-By: Babel 2.18.0\n"
-
 #: src/hollowshelf/ui/book_form.py:25
 msgid "That book no longer exists."
 msgstr ""
@@ -43,7 +24,7 @@ msgid "Search ISBN"
 msgstr ""
 
 #: src/hollowshelf/ui/book_form.py:60 src/hollowshelf/ui/book_form.py:158
-#: src/hollowshelf/ui/browse.py:99
+#: src/hollowshelf/ui/browse.py:103
 msgid "Title"
 msgstr ""
 
@@ -104,17 +85,17 @@ msgstr ""
 msgid "Cover"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:185 src/hollowshelf/ui/browse.py:87
-#: src/hollowshelf/ui/browse.py:105
+#: src/hollowshelf/ui/book_form.py:185 src/hollowshelf/ui/browse.py:91
+#: src/hollowshelf/ui/browse.py:109
 msgid "Format"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:190 src/hollowshelf/ui/browse.py:82
-#: src/hollowshelf/ui/browse.py:107
+#: src/hollowshelf/ui/book_form.py:190 src/hollowshelf/ui/browse.py:86
+#: src/hollowshelf/ui/browse.py:111
 msgid "Status"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:195 src/hollowshelf/ui/browse.py:109
+#: src/hollowshelf/ui/book_form.py:195 src/hollowshelf/ui/browse.py:113
 msgid "Rating"
 msgstr ""
 
@@ -146,7 +127,7 @@ msgstr ""
 msgid "File format"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:249 src/hollowshelf/ui/browse.py:103
+#: src/hollowshelf/ui/book_form.py:249 src/hollowshelf/ui/browse.py:107
 msgid "Series"
 msgstr ""
 
@@ -183,7 +164,7 @@ msgid "Delete"
 msgstr ""
 
 #: src/hollowshelf/ui/book_form.py:345 src/hollowshelf/ui/common.py:114
-#: src/hollowshelf/ui/settings.py:53 src/hollowshelf/ui/settings.py:79
+#: src/hollowshelf/ui/settings.py:152 src/hollowshelf/ui/settings.py:178
 msgid "Save"
 msgstr ""
 
@@ -195,8 +176,8 @@ msgstr ""
 msgid "Book added"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:359 src/hollowshelf/ui/settings.py:50
-#: src/hollowshelf/ui/settings.py:76
+#: src/hollowshelf/ui/book_form.py:359 src/hollowshelf/ui/settings.py:149
+#: src/hollowshelf/ui/settings.py:175
 msgid "Saved"
 msgstr ""
 
@@ -259,42 +240,46 @@ msgstr ""
 msgid "Library"
 msgstr ""
 
-#: src/hollowshelf/ui/browse.py:74
+#: src/hollowshelf/ui/browse.py:72
+msgid "The automatic backup failed. See Settings for details."
+msgstr ""
+
+#: src/hollowshelf/ui/browse.py:78
 msgid "Search"
 msgstr ""
 
-#: src/hollowshelf/ui/browse.py:74
+#: src/hollowshelf/ui/browse.py:78
 msgid "title, author, description, notes…"
 msgstr ""
 
-#: src/hollowshelf/ui/browse.py:80
+#: src/hollowshelf/ui/browse.py:84
 msgid "Any status"
 msgstr ""
 
-#: src/hollowshelf/ui/browse.py:85
+#: src/hollowshelf/ui/browse.py:89
 msgid "Any format"
 msgstr ""
 
-#: src/hollowshelf/ui/browse.py:90 src/hollowshelf/ui/common.py:56
+#: src/hollowshelf/ui/browse.py:94 src/hollowshelf/ui/common.py:56
 msgid "Add book"
 msgstr ""
 
-#: src/hollowshelf/ui/browse.py:101
+#: src/hollowshelf/ui/browse.py:105
 msgid "Author(s)"
 msgstr ""
 
-#: src/hollowshelf/ui/browse.py:111
+#: src/hollowshelf/ui/browse.py:115
 msgid "Year"
 msgstr ""
 
-#: src/hollowshelf/ui/browse.py:125
+#: src/hollowshelf/ui/browse.py:129
 #, python-format
 msgid "%d book"
 msgid_plural "%d books"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/hollowshelf/ui/browse.py:140
+#: src/hollowshelf/ui/browse.py:144
 msgid "Double-click a row to open a book."
 msgstr ""
 
@@ -342,7 +327,7 @@ msgstr ""
 msgid "Progress"
 msgstr ""
 
-#: src/hollowshelf/ui/common.py:57 src/hollowshelf/ui/settings.py:17
+#: src/hollowshelf/ui/common.py:57 src/hollowshelf/ui/settings.py:116
 msgid "Settings"
 msgstr ""
 
@@ -357,43 +342,115 @@ msgid ""
 "nothing is sent anywhere else."
 msgstr ""
 
-#: src/hollowshelf/ui/common.py:99 src/hollowshelf/ui/settings.py:28
+#: src/hollowshelf/ui/common.py:99 src/hollowshelf/ui/settings.py:127
 msgid "Name"
 msgstr ""
 
-#: src/hollowshelf/ui/common.py:100 src/hollowshelf/ui/settings.py:29
+#: src/hollowshelf/ui/common.py:100 src/hollowshelf/ui/settings.py:128
 msgid "Email"
 msgstr ""
 
-#: src/hollowshelf/ui/common.py:104 src/hollowshelf/ui/settings.py:44
+#: src/hollowshelf/ui/common.py:104 src/hollowshelf/ui/settings.py:143
 msgid "Both fields are required"
 msgstr ""
 
-#: src/hollowshelf/ui/common.py:107 src/hollowshelf/ui/settings.py:47
+#: src/hollowshelf/ui/common.py:107 src/hollowshelf/ui/settings.py:146
 msgid "That doesn't look like an email"
 msgstr ""
 
 #: src/hollowshelf/ui/settings.py:20
-msgid "Identity"
+msgid "Enter the full path, starting from the drive or root."
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:21
+msgid "That is the library itself. Choose another file."
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:22
+msgid "That folder doesn't exist."
 msgstr ""
 
 #: src/hollowshelf/ui/settings.py:23
+msgid "That is a folder. Add a file name."
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:24
+msgid "That file already exists. Choose another name."
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:25
+msgid "The library file looks damaged, so no backup was written."
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:38
+msgid "Backups"
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:41
+#, python-format
+msgid ""
+"Hollowshelf backs up your library every time it starts and keeps the "
+"newest %d backup."
+msgid_plural ""
+"Hollowshelf backs up your library every time it starts and keeps the "
+"newest %d backups."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/hollowshelf/ui/settings.py:51
+#, python-brace-format
+msgid "The last automatic backup failed: {error}"
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:57
+msgid ""
+"You can also save a copy anywhere you like, such as a USB drive. It "
+"contains everything, including your email and API key."
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:62
+msgid "Save backup as"
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:95
+#, python-brace-format
+msgid "Backup failed: {error}"
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:100
+#, python-brace-format
+msgid "Backup saved to {path}"
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:107
+msgid "Browse…"
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:108
+msgid "Back up now"
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:119
+msgid "Identity"
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:122
 msgid ""
 "Sent as the User-Agent when looking up books, so the free APIs can "
 "identify the app (Open Library asks for this). Stored locally in your "
 "library database — never shared anywhere else."
 msgstr ""
 
-#: src/hollowshelf/ui/settings.py:37
+#: src/hollowshelf/ui/settings.py:136
 #, python-brace-format
 msgid "User-Agent: {ua}"
 msgstr ""
 
-#: src/hollowshelf/ui/settings.py:56
+#: src/hollowshelf/ui/settings.py:155
 msgid "Google Books"
 msgstr ""
 
-#: src/hollowshelf/ui/settings.py:59
+#: src/hollowshelf/ui/settings.py:158
 msgid ""
 "Optional. Without a key, Google Books shares a small daily quota that "
 "runs out (lookups then quietly return nothing). Add your own free key — "
@@ -401,20 +458,25 @@ msgid ""
 "locally in your library database."
 msgstr ""
 
-#: src/hollowshelf/ui/settings.py:66
+#: src/hollowshelf/ui/settings.py:165
 msgid "API key"
 msgstr ""
 
-#: src/hollowshelf/ui/settings.py:82
+#: src/hollowshelf/ui/settings.py:183
 msgid "Storage"
 msgstr ""
 
-#: src/hollowshelf/ui/settings.py:84
+#: src/hollowshelf/ui/settings.py:185
 #, python-brace-format
 msgid "Library database: {path}"
 msgstr ""
 
-#: src/hollowshelf/ui/settings.py:86
+#: src/hollowshelf/ui/settings.py:188
+#, python-brace-format
+msgid "Automatic backups: {path}"
+msgstr ""
+
+#: src/hollowshelf/ui/settings.py:190
 #, python-brace-format
 msgid "API cache: {path}"
 msgstr ""
