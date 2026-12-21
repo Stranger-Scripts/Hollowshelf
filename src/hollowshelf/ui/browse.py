@@ -67,6 +67,10 @@ def render() -> None:
 
     with ui.column().classes("w-full max-w-screen-xl mx-auto p-4 gap-4"):
         ui.label(_("Library")).classes("text-2xl font-bold")
+        if state.startup_backup_error is not None:
+            ui.label(
+                _("The automatic backup failed. See Settings for details.")
+            ).classes("text-negative")
 
         with ui.row().classes("w-full items-end gap-3"):
             search = (

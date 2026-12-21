@@ -22,6 +22,10 @@ db: Database = cast("Database", None)
 # exists; the library page then offers a one-time import.
 pending_legacy_import: Optional[Path] = None
 
+# Set by app.main() when the automatic backup failed. The app still starts; the
+# library page says so and Settings shows the reason.
+startup_backup_error: Optional[str] = None
+
 _client: Optional[BookClient] = None
 _client_signature: Optional[tuple] = None
 
