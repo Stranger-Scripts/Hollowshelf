@@ -24,6 +24,7 @@ from __future__ import annotations
 import re
 import sqlite3
 import threading
+from contextlib import closing
 from pathlib import Path
 from typing import Any, Optional
 
@@ -67,9 +68,16 @@ def _clean(value: Any) -> Optional[str]:
 
 
 def copy_database(src: str | Path, dest: str | Path) -> None:
-    """Copy a SQLite database with the backup API (safe against open writers)."""
+    """Copy a SQLite database with the backup API (safe against open writers).
+
+    ``closing`` matters: a connection's own ``with`` block only ends the
+    transaction, and Windows refuses to move or delete a file still open.
+    """
     Path(dest).parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(src) as source, sqlite3.connect(dest) as target:
+    with (
+        closing(sqlite3.connect(src)) as source,
+        closing(sqlite3.connect(dest)) as target,
+    ):
         source.backup(target)
 
 

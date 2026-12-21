@@ -9,6 +9,7 @@ library list, and convert a pre-split database in place without losing data
 from __future__ import annotations
 
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -167,9 +168,8 @@ def test_conversion_writes_a_backup_and_drops_the_old_tables(
 
     # The backup still holds the untouched flat database (the backup API
     # copies pages, so byte-identity with the source isn't guaranteed).
-    with sqlite3.connect(
-        legacy_db_path.with_name(legacy_db_path.name + ".pre-split.bak")
-    ) as snap:
+    backup = legacy_db_path.with_name(legacy_db_path.name + ".pre-split.bak")
+    with closing(sqlite3.connect(backup)) as snap:
         assert snap.execute("SELECT title FROM book WHERE book_id = 7").fetchone() == (
             "The Left Hand of Darkness",
         )

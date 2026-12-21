@@ -318,7 +318,7 @@ Pri **M** · M1 · Status `Impl.` · Verify T
 
 **DATA-001: Per-user data locations, outside the project** *(amended in v0.2)*
 *As the owner, I want my library and settings stored in the proper OS user directories, never inside the source tree, on both Linux and Windows.*
-Pri **M** · M1 · Status `Partial` (implemented and tested on Linux; `Verified` needs the Windows CI leg from NFR-004) · Verify T (Linux + Windows CI)
+Pri **M** · M1 · Status `Verified` · Verify T (Linux + Windows CI)
 - Paths are resolved with `platformdirs`, never hard-coded:
 
   | What | Linux (XDG) | Windows |
@@ -431,7 +431,7 @@ Pri **M** · M1 · Status `Open` · Verify T
 | NFR-001 | **Offline-first:** every function except lookup and the update check works with no network. Startup doesn't wait on the network. | M | M1 | Partial (covers, OD-5) | M |
 | NFR-002 | **Privacy** *(amended)*: the only outbound traffic is (a) lookup queries to **enabled** providers, with the configured User-Agent, and (b) the update check, if enabled. No telemetry. | M | M1 | Impl. (a) | M |
 | NFR-003 | **Performance (confirmed, D-020):** with 5,000 items, the grid loads in under 1 s and search returns in under 200 ms on the dev machine. | S | M1 | Open | T (benchmark) |
-| NFR-004 | **Platforms** *(amended, D-012)*: Linux and Windows 10/11 are supported; macOS depends on OD-1. CI runs on `ubuntu-latest` and `windows-latest` **from M1**. Each release gets a manual smoke test on Windows (window opens via WebView2, CRUD, lookup, scan, backup). | M | M1 (CI) / M4 (full) | Partial (Linux only) | T + M |
+| NFR-004 | **Platforms** *(amended, D-012)*: Linux and Windows 10/11 are supported; macOS depends on OD-1. CI runs on `ubuntu-latest` and `windows-latest` **from M1**. Each release gets a manual smoke test on Windows (window opens via WebView2, CRUD, lookup, scan, backup). | M | M1 (CI) / M4 (full) | Partial (CI on both; the manual Windows smoke test is M4) | T + M |
 | NFR-005 | **Zero ops:** no server process, no external service that has to be running, no config needed to start. | M | M1 | Impl. | M |
 | NFR-006 | **Maintainability:** `ruff check` and `ruff format --check` pass. The DB layer and the API parsers have automated tests. CI is green on `main`. | M | M0 | `Partial` (ruff green, DB layer tested, CI green on `main`; **API parser tests outstanding**) | T |
 

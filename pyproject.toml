@@ -44,6 +44,12 @@ dev = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# An unclosed SQLite connection locks its file on Windows, so a leak fails the
+# suite on every platform (Python reports it from 3.13 on).
+filterwarnings = [
+    "error::ResourceWarning",
+    "error::pytest.PytestUnraisableExceptionWarning",
+]
 
 [tool.pyrefly]
 python-interpreter = ".venv/bin/python"
