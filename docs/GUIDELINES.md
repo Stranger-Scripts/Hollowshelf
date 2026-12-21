@@ -29,7 +29,7 @@ A requirement is `Verified` only when all of these hold:
 - [ ] Verification is done: an automated test (`T`), or a manual check (`M`) with its steps and result written in the PR
 - [ ] `ruff check` and `ruff format --check` pass, and CI is green
 - [ ] User-visible strings are wrapped in `_()` (once UI-002 is in)
-- [ ] Any schema change ships as a migration (once DATA-002 is in). `collection_schema.sql` is never edited in place after v0.2.0.
+- [ ] Any schema change ships as a migration: a function appended to `MIGRATIONS` in `migrations.py`, with a test that upgrades a populated database. `collection_schema.sql` is never edited in place after v0.2.0.
 - [ ] The URS status column is updated in the same PR
 - [ ] README is updated if behaviour visible to the user changed
 

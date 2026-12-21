@@ -16,6 +16,7 @@ import pytest
 
 from hollowshelf.config import schema_sql
 from hollowshelf.db import Database
+from hollowshelf.migrations import backup_path
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -168,7 +169,7 @@ def test_conversion_writes_a_backup_and_drops_the_old_tables(
 
     # The backup still holds the untouched flat database (the backup API
     # copies pages, so byte-identity with the source isn't guaranteed).
-    backup = legacy_db_path.with_name(legacy_db_path.name + ".pre-split.bak")
+    backup = backup_path(legacy_db_path, 0)
     with closing(sqlite3.connect(backup)) as snap:
         assert snap.execute("SELECT title FROM book WHERE book_id = 7").fetchone() == (
             "The Left Hand of Darkness",
@@ -180,18 +181,9 @@ def test_converted_schema_matches_a_fresh_one(
 ) -> None:
     """Converted and freshly created databases must never drift apart."""
 
-    def schema_of(db: Database) -> dict[str, set[str]]:
-        tables = [
-            r["name"]
-            for r in db.conn.execute(
-                "SELECT name FROM sqlite_master WHERE type='table' "
-                "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%'"
-            )
-        ]
-        return {
-            t: {r["name"] for r in db.conn.execute(f"PRAGMA table_info({t})")}
-            for t in tables
-        }
+    def schema_of(db: Database) -> dict[str, str]:
+        rows = db.conn.execute("SELECT name, sql FROM sqlite_master WHERE sql NOTNULL")
+        return {r["name"]: r["sql"] for r in rows}
 
     converted = Database(legacy_db_path, schema_sql())
     fresh = Database(tmp_path / "fresh.db", schema_sql())
@@ -204,7 +196,7 @@ def test_converted_schema_matches_a_fresh_one(
 
 def test_already_converted_database_is_left_alone(legacy_db_path: Path) -> None:
     Database(legacy_db_path, schema_sql()).close()
-    backup = legacy_db_path.with_name(legacy_db_path.name + ".pre-split.bak")
+    backup = backup_path(legacy_db_path, 0)
     first_backup = backup.read_bytes()
 
     db = Database(legacy_db_path, schema_sql())  # reopen: no second conversion

@@ -1,6 +1,7 @@
 """Backups of the library (DATA-003).
 
-Two kinds, both complete copies made with SQLite's backup API:
+Complete copies made with SQLite's backup API, of two kinds (``migrations.py``
+adds a third, before it upgrades a library):
   * automatic: one per app start in ``<data dir>/backups``, newest ``KEEP`` kept,
   * on demand: written to a path the user picks in Settings.
 
@@ -21,14 +22,26 @@ from contextlib import closing, suppress
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .db import copy_database
-
 KEEP = 10
 
 # UTC, so names sort by age even across daylight-saving changes. Rotation only
 # ever touches names matching this pattern, never other files in the folder.
 _STAMP = "%Y%m%dT%H%M%S%fZ"
 _AUTO_NAME = re.compile(r"library-\d{8}T\d{12}Z\.db")
+
+
+def copy_database(src: str | Path, dest: str | Path) -> None:
+    """Copy a SQLite database with the backup API (safe against open writers).
+
+    ``closing`` matters: a connection's own ``with`` block only ends the
+    transaction, and Windows refuses to move or delete a file still open.
+    """
+    Path(dest).parent.mkdir(parents=True, exist_ok=True)
+    with (
+        closing(sqlite3.connect(src)) as source,
+        closing(sqlite3.connect(dest)) as target,
+    ):
+        source.backup(target)
 
 
 class BackupError(Exception):
@@ -59,7 +72,7 @@ def backup_on_startup(library: Path, folder: Path, keep: int = KEEP) -> Path | N
     while dest.exists():  # coarse system clocks can return the same time twice
         now += timedelta(microseconds=1)
         dest = folder / f"library-{now.strftime(_STAMP)}.db"
-    _write(library, dest)
+    write_checked(library, dest)
     for old in list_backups(folder)[keep:]:
         old.unlink(missing_ok=True)
     return dest
@@ -79,10 +92,11 @@ def backup_to(library: Path, dest: Path, overwrite: bool = False) -> None:
         raise BackupError("is_folder")
     if dest.exists() and not overwrite:
         raise BackupError("exists")
-    _write(library, dest)
+    write_checked(library, dest)
 
 
-def _write(library: Path, dest: Path) -> None:
+def write_checked(library: Path, dest: Path) -> None:
+    """Copy the library to ``dest``, which only ever holds a complete, valid copy."""
     partial = dest.with_name(dest.name + ".partial")
     try:
         copy_database(library, partial)

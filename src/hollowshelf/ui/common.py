@@ -41,6 +41,18 @@ def entry_types() -> dict[str, str]:
     }
 
 
+def backup_problem(code: str) -> str:
+    """The message for a ``BackupError.code`` (other text passes through)."""
+    return {
+        "not_absolute": _("Enter the full path, starting from the drive or root."),
+        "is_library": _("That is the library itself. Choose another file."),
+        "no_folder": _("That folder doesn't exist."),
+        "is_folder": _("That is a folder. Add a file name."),
+        "exists": _("That file already exists. Choose another name."),
+        "damaged": _("The library file looks damaged, so no backup was written."),
+    }.get(code, code)
+
+
 def header(active: str = "") -> None:
     """Render the top navigation bar. ``active`` is one of library/add/settings."""
     with ui.header().classes("items-center justify-between px-4 py-2"):
