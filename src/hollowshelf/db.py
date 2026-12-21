@@ -2,9 +2,8 @@
 
 Wraps the schema you authored in ``collection_schema.sql`` (shipped inside the
 package, loaded via ``config.schema_sql()``):
-  * auto-initialises the database from that schema on first run,
-  * converts a pre-D-018 flat database (one ``book`` row per owned item) to
-    the work/copy split in place, after writing a backup file,
+  * creates the database on first run and upgrades older ones on open
+    (see ``migrations.py``),
   * adds a small ``app_settings`` table (name/email used for the API
     User-Agent) without touching your schema file,
   * provides book / author / genre / note CRUD,
@@ -24,9 +23,11 @@ from __future__ import annotations
 import re
 import sqlite3
 import threading
-from contextlib import closing
 from pathlib import Path
 from typing import Any, Optional
+
+from . import migrations
+from .backup import BackupError
 
 # ISO 639-1 -> display name, for the language lookup table. Extend freely.
 # fmt: off
@@ -67,18 +68,14 @@ def _clean(value: Any) -> Optional[str]:
     return value or None
 
 
-def copy_database(src: str | Path, dest: str | Path) -> None:
-    """Copy a SQLite database with the backup API (safe against open writers).
-
-    ``closing`` matters: a connection's own ``with`` block only ends the
-    transaction, and Windows refuses to move or delete a file still open.
-    """
-    Path(dest).parent.mkdir(parents=True, exist_ok=True)
-    with (
-        closing(sqlite3.connect(src)) as source,
-        closing(sqlite3.connect(dest)) as target,
-    ):
-        source.backup(target)
+# Everything opening a Database can raise when the file itself is the problem.
+OPEN_ERRORS = (
+    migrations.MigrationError,
+    migrations.LibraryTooNewError,
+    BackupError,
+    sqlite3.Error,
+    OSError,
+)
 
 
 class Database:
@@ -86,101 +83,13 @@ class Database:
         self.path = Path(db_path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
+        migrations.upgrade(self.path, schema_sql)
         self.conn = sqlite3.connect(self.path, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
-        if self._has_table("book") and not self._has_table("work"):
-            self._convert_flat_to_split(schema_sql)
-        elif not self._has_table("work"):
-            self._init_schema(schema_sql)
         self._ensure_settings_table()
 
     # ----------------------------------------------------------------- setup
-    def _has_table(self, name: str) -> bool:
-        row = self.conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)
-        ).fetchone()
-        return row is not None
-
-    def _init_schema(self, schema_sql: str) -> None:
-        with self._lock:
-            self.conn.executescript(schema_sql)
-            self.conn.commit()
-
-    def _convert_flat_to_split(self, schema_sql: str) -> None:
-        """One-off, in-place conversion of a pre-D-018 flat database.
-
-        The old tables are renamed out of the way, the canonical schema is
-        applied (so converted and fresh databases can never drift apart),
-        the data is copied over — one ``work`` plus one ``copy`` per old
-        ``book`` row, with the FTS triggers rebuilding the indexes — and the
-        old tables are dropped. Runs in a single transaction; a backup file
-        is written next to the database first. DATA-002 will formalise this
-        into versioned migrations.
-        """
-        backup = self.path.with_name(self.path.name + ".pre-split.bak")
-        copy_database(self.path, backup)
-
-        old_tables = (
-            "language", "publisher", "series", "author", "genre",
-            "book", "book_author", "book_genre", "book_note",
-        )  # fmt: skip
-        renames = "\n".join(f"ALTER TABLE {t} RENAME TO old_{t};" for t in old_tables)
-        script = f"""
-            BEGIN;
-            DROP TRIGGER book_fts_ai; DROP TRIGGER book_fts_ad; DROP TRIGGER book_fts_au;
-            DROP TRIGGER note_fts_ai; DROP TRIGGER note_fts_ad; DROP TRIGGER note_fts_au;
-            DROP TABLE book_fts;
-            DROP TABLE note_fts;
-            {renames}
-
-            {schema_sql}
-
-            INSERT INTO language  SELECT * FROM old_language;
-            INSERT INTO publisher SELECT * FROM old_publisher;
-            INSERT INTO series    SELECT * FROM old_series;
-            INSERT INTO author    SELECT * FROM old_author;
-            INSERT INTO genre     SELECT * FROM old_genre;
-
-            INSERT INTO work (work_id, title, subtitle, isbn13, publication_date,
-                              publisher_id, language_id, series_id, series_position,
-                              description, cover_image_url, read_status, rating,
-                              review, created_at, updated_at)
-            SELECT book_id, title, subtitle, isbn13, publication_date,
-                   publisher_id, language_id, series_id, series_position,
-                   description, cover_image_url, read_status, rating,
-                   review, created_at, updated_at
-            FROM old_book;
-
-            INSERT INTO copy (work_id, format, page_count, duration_minutes,
-                              file_format, location, acquired_date, created_at)
-            SELECT book_id, format, page_count, duration_minutes,
-                   file_format, location, acquired_date, created_at
-            FROM old_book;
-
-            INSERT INTO work_author (work_id, author_id, role, author_order)
-            SELECT book_id, author_id, role, author_order FROM old_book_author;
-
-            INSERT INTO work_genre (work_id, genre_id)
-            SELECT book_id, genre_id FROM old_book_genre;
-
-            INSERT INTO work_note (note_id, work_id, note_date, entry_type, content)
-            SELECT note_id, book_id, note_date, entry_type, content FROM old_book_note;
-
-            DROP TABLE old_book_note;
-            DROP TABLE old_book_genre;
-            DROP TABLE old_book_author;
-            DROP TABLE old_book;
-            DROP TABLE old_genre;
-            DROP TABLE old_author;
-            DROP TABLE old_series;
-            DROP TABLE old_publisher;
-            DROP TABLE old_language;
-            COMMIT;
-        """
-        with self._lock:
-            self.conn.executescript(script)
-
     def _ensure_settings_table(self) -> None:
         with self._lock:
             self.conn.execute(

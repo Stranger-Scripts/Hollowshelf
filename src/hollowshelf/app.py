@@ -8,8 +8,8 @@ import sqlite3
 from nicegui import app, ui
 
 from . import backup, config, state
-from .db import Database
-from .ui import book_form, browse, settings
+from .db import OPEN_ERRORS, Database
+from .ui import book_form, browse, settings, startup_error
 
 
 def _register_pages() -> None:
@@ -30,15 +30,18 @@ def _register_pages() -> None:
         settings.render()
 
 
+def _register_error_page(error: Exception) -> None:
+    @ui.page("/")
+    def _error() -> None:
+        startup_error.render(error)
+
+
 def _startup_backup() -> None:
     """Back up the library before it is opened, so before any conversion runs.
 
     A failure must not lock the user out of their library: it is kept in
     ``state`` for the UI to report.
     """
-    # The native window's subprocess may re-run main() (run.py, python -m).
-    if multiprocessing.current_process().name != "MainProcess":
-        return
     try:
         backup.backup_on_startup(config.db_path(), config.backup_dir())
     except (backup.BackupError, sqlite3.Error, OSError) as error:
@@ -46,15 +49,23 @@ def _startup_backup() -> None:
 
 
 def main() -> None:
+    # The native window's subprocess may re-run main() (run.py, python -m). It
+    # only shows the window, so it must not back up or upgrade the library too.
+    if multiprocessing.current_process().name != "MainProcess":
+        return
     _startup_backup()
     # The legacy-import offer (DATA-001) only makes sense on a first start:
     # the check has to run before Database() creates the new file.
     if not config.db_path().exists():
         state.pending_legacy_import = config.legacy_db_path()
-    state.db = Database(config.db_path(), config.schema_sql())
-    # Late-bound on purpose: the legacy import (browse.py) swaps state.db.
-    app.on_shutdown(lambda: state.db.close())
-    _register_pages()
+    try:
+        state.db = Database(config.db_path(), config.schema_sql())
+    except OPEN_ERRORS as error:
+        _register_error_page(error)
+    else:
+        # Late-bound on purpose: the legacy import (browse.py) swaps state.db.
+        app.on_shutdown(lambda: state.db.close())
+        _register_pages()
     ui.run(
         native=True,
         reload=False,

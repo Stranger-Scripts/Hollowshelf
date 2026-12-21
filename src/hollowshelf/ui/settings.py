@@ -15,17 +15,6 @@ from ..i18n import _, ngettext
 from . import common
 
 
-def _backup_problem(code: str) -> str:
-    return {
-        "not_absolute": _("Enter the full path, starting from the drive or root."),
-        "is_library": _("That is the library itself. Choose another file."),
-        "no_folder": _("That folder doesn't exist."),
-        "is_folder": _("That is a folder. Add a file name."),
-        "exists": _("That file already exists. Choose another name."),
-        "damaged": _("The library file looks damaged, so no backup was written."),
-    }.get(code, code)
-
-
 def _suggested_backup_path() -> str:
     folder = platformdirs.user_documents_path()
     if not folder.is_dir():
@@ -49,7 +38,7 @@ def _backup_card() -> None:
         if state.startup_backup_error is not None:
             ui.label(
                 _("The last automatic backup failed: {error}").format(
-                    error=_backup_problem(state.startup_backup_error)
+                    error=common.backup_problem(state.startup_backup_error)
                 )
             ).classes("text-sm text-negative")
         ui.label(
@@ -89,7 +78,7 @@ def _backup_card() -> None:
                     backup.backup_to, config.db_path(), dest, text in confirmed
                 )
             except backup.BackupError as error:
-                ui.notify(_backup_problem(error.code), type="warning")
+                ui.notify(common.backup_problem(error.code), type="warning")
             except (sqlite3.Error, OSError) as error:
                 ui.notify(
                     _("Backup failed: {error}").format(error=error), type="negative"

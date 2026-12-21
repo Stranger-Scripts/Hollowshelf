@@ -179,7 +179,7 @@ def test_window_subprocess_makes_no_second_backup(
     child = SimpleNamespace(name="SpawnProcess-1")
     monkeypatch.setattr(multiprocessing, "current_process", lambda: child)
 
-    app_module._startup_backup()
+    app_module.main()
 
     assert list_backups(config.backup_dir()) == []
 

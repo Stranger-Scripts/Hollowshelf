@@ -14,7 +14,8 @@ from pathlib import Path
 import pytest
 
 from hollowshelf import config
-from hollowshelf.db import Database, copy_database
+from hollowshelf.backup import copy_database
+from hollowshelf.db import Database
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 

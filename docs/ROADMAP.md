@@ -70,9 +70,9 @@ M2 and M3 can be swapped if export and restore feel more urgent than scanning.
 
 **Exit criteria**
 - [ ] Every M1 **Must** is `Verified`
-- [ ] CI green on Linux **and** Windows
-- [ ] The library lives in the OS user-data directory, and a backup is written on every start
-- [ ] A test migration upgrades a populated DB without data loss
+- [x] CI green on Linux **and** Windows
+- [x] The library lives in the OS user-data directory, and a backup is written on every start
+- [x] A test migration upgrades a populated DB without data loss
 - [ ] The LKP-007 target is met (before/after benchmark recorded in the PR)
 - [ ] Tag `v0.2.0`, then start entering the real collection
 

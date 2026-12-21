@@ -335,7 +335,7 @@ Pri **M** · M1 · Status `Verified` · Verify T (Linux + Windows CI)
 
 **DATA-002: Schema versioning and migrations**
 *As the owner, I want schema changes to upgrade my existing database without losing data.*
-Pri **M** · M1 · Status `Open` · Verify T
+Pri **M** · M1 · Status `Verified` · Verify T
 - The database records its schema version (`PRAGMA user_version`).
 - On startup, pending migrations run in order inside a transaction, after an automatic backup (DATA-003).
 - A failed migration leaves the original file untouched and shows an error.

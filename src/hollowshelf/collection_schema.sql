@@ -7,9 +7,9 @@
 -- the same title = one work with two copies. A wishlist entry (WISH-*) is a
 -- work with no copy; "got it" simply adds the first copy.
 --
--- The pre-split flat schema (one `book` row per owned item) is converted in
--- code on first open — see Database._convert_flat_to_split() in db.py.
--- Schema versions (PRAGMA user_version): 0 = flat (pre-D-018), 1 = this.
+-- This file is schema version 1 (PRAGMA user_version). Later changes are
+-- migrations, never edits to this file — see migrations.py, which also converts
+-- the older flat schema (version 0, one `book` row per owned item).
 --
 -- Enable foreign keys on every connection:
 PRAGMA foreign_keys = ON;

@@ -49,7 +49,10 @@ first start offers a one-time import; the original file is left untouched.
 
 Every start saves a copy of the library to `backups/` in the data directory and
 keeps the newest 10. If a backup fails, the app still starts, tells you, and
-leaves the older backups alone. **Settings → Back up now** saves a copy to any
+leaves the older backups alone. When a new version of Hollowshelf has to upgrade
+the library, it first saves a copy next to it (such as `library.db.v0.bak`),
+which is never cleaned up automatically. If the upgrade fails, it is undone and
+the app says why. **Settings → Back up now** saves a copy to any
 path you choose. Each backup is a complete `library.db`, including your email
 and API key.
 
@@ -58,18 +61,20 @@ and API key.
 ```
 run.py                     # convenience launcher
 src/hollowshelf/
-  collection_schema.sql    # the SQLite + FTS5 schema (auto-applied on first run)
+  collection_schema.sql    # the SQLite + FTS5 schema (version 1, frozen)
   cli.py                   # entry point: --data-dir, storage env, then the app
   app.py                   # builds the DB, registers pages, runs the native window
   config.py                # paths (platformdirs) and constants
   backup.py                # automatic startup backups + "Back up now"
-  db.py                    # schema init, settings, book/note CRUD, FTS search
+  migrations.py            # schema versions: creates and upgrades the library
+  db.py                    # settings, book/note CRUD, FTS search
   book_client.py           # Open Library / Google Books lookup client
   state.py                 # shared DB handle + lazily-built API client
   ui/
     common.py              # header/nav, option maps, first-run prompt
     browse.py              # library grid + search/filter
     book_form.py           # add/edit form, API lookup, markdown editors, journal
+    startup_error.py       # shown when the library can't be opened
     settings.py            # name/email, API key, backups, storage info
 ```
 

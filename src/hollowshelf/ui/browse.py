@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import tempfile
+from pathlib import Path
+
 from nicegui import ui
 
 from .. import config, state
-from ..db import Database, copy_database
+from ..backup import copy_database
+from ..db import OPEN_ERRORS, Database
 from ..i18n import _, ngettext
 from . import common
 
@@ -32,8 +36,21 @@ def _offer_legacy_import() -> None:
         return
 
     def _do_import() -> None:
-        state.db.close()
-        copy_database(legacy, config.db_path())
+        # Upgrade a scratch copy first: if that fails, the current library is
+        # still open and unchanged.
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as scratch:
+            upgraded = Path(scratch) / "library.db"
+            try:
+                copy_database(legacy, upgraded)
+                Database(upgraded, config.schema_sql()).close()
+            except OPEN_ERRORS as error:
+                ui.notify(
+                    _("The library couldn't be imported: {error}").format(error=error),
+                    type="negative",
+                )
+                return
+            state.db.close()
+            copy_database(upgraded, config.db_path())
         state.db = Database(config.db_path(), config.schema_sql())
         state.pending_legacy_import = None
         dialog.close()
