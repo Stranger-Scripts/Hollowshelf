@@ -33,7 +33,7 @@ These have no usable API for this project, so they'd need HTML scraping. Promoti
 | Apple Books / iTunes Search API | Keyless, ebook and audiobook media types | Removed for now. ISBN lookup reportedly unreliable since about 09/2024, and the terms frame the data as store promotion. |
 | Libris (Swedish union catalog) | Keyless (unverified; docs blocked during research) | Removed for now; Swedish focus |
 | data.bnf.fr / BnF SRU | Keyless SPARQL endpoint, Licence Ouverte | Removed for now; French focus |
-| DNB (Deutsche Nationalbibliothek) SRU | Keyless, MARC21-xml | Removed for now. The strongest candidate if German-edition coverage turns out to be thin. |
+| DNB (Deutsche Nationalbibliothek) SRU | Keyless, MARC21-xml | Removed for now, but a **candidate for M2** (2026-12-30): decided at the M1→M2 review, see the [Parking Lot](../ROADMAP.md#parking-lot-not-scheduled). The strongest candidate if German-edition coverage turns out to be thin. |
 | ISBNPlus | No current documentation or API found | Treated as defunct |
 
 ## References

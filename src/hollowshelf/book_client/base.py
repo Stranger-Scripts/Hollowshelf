@@ -4,7 +4,8 @@ To add a new source (e.g. Deutsche Nationalbibliothek, WorldCat), subclass
 ``MetadataProvider``, set a ``name``, and implement ``by_isbn`` and ``search``.
 The shared ``httpx`` client (carrying the User-Agent) and the SQLite cache are
 injected by the orchestrating ``BookClient``, so providers only describe *how*
-to query and *how* to map the response into a ``BookResult``.
+to query and *how* to map the response into a ``BookResult``. Providers run
+concurrently, each in its own thread, so they must not share mutable state.
 """
 
 from __future__ import annotations
@@ -23,6 +24,12 @@ log = logging.getLogger(__name__)
 
 class MetadataProvider:
     name: str = "provider"
+
+    # Limits for a single HTTP request (seconds per phase) …
+    timeout: httpx.Timeout = httpx.Timeout(8.0, connect=4.0)
+    # … and for the provider's whole lookup, which may take several requests.
+    # Past this, the lookup finishes without the provider.
+    deadline: float = 10.0
 
     def __init__(
         self,
@@ -45,7 +52,7 @@ class MetadataProvider:
         if cached is not None:
             return cached
         try:
-            r = self._http.get(url, params=params)
+            r = self._http.get(url, params=params, timeout=self.timeout)
             r.raise_for_status()
             data = r.json()
         except httpx.HTTPStatusError as exc:

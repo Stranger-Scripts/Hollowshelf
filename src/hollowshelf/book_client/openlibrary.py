@@ -8,6 +8,7 @@ User-Agent; that header is set on the shared client by ``BookClient``.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from typing import Optional
 
 from ._util import parse_year
@@ -43,9 +44,8 @@ class OpenLibraryClient(MetadataProvider):
             year=parse_year(data.get("publish_date")),
             publisher=(data.get("publishers") or [None])[0],
             language=_MARC_TO_ISO.get(lang_code, lang_code),
-            cover_url=(
-                f"https://covers.openlibrary.org/b/id/{cover}-L.jpg" if cover else None
-            ),
+            cover_url=_cover(cover, "L"),
+            thumbnail_url=_cover(cover, "M"),
             description=_text(data.get("description")),
             page_count=data.get("number_of_pages"),
             media=detect_media(data.get("physical_format"), data.get("title")),
@@ -82,11 +82,8 @@ class OpenLibraryClient(MetadataProvider):
                     isbn_13=(d.get("isbn") or [None])[0],
                     year=d.get("first_publish_year"),
                     publisher=(d.get("publisher") or [None])[0],
-                    cover_url=(
-                        f"https://covers.openlibrary.org/b/id/{cover_i}-L.jpg"
-                        if cover_i
-                        else None
-                    ),
+                    cover_url=_cover(cover_i, "L"),
+                    thumbnail_url=_cover(cover_i, "M"),
                     page_count=d.get("number_of_pages_median"),
                     media=detect_media(fmt_hint, d.get("title")),
                     source=self.name,
@@ -95,15 +92,21 @@ class OpenLibraryClient(MetadataProvider):
         return out
 
     def _resolve_authors(self, raw: list) -> list[str]:
-        names = []
-        for a in raw:
-            akey = a.get("key") if isinstance(a, dict) else None
-            if not akey:
-                continue
-            adata = self._get_json(f"https://openlibrary.org{akey}.json")
-            if adata and adata.get("name"):
-                names.append(adata["name"])
-        return names
+        keys = [a["key"] for a in raw if isinstance(a, dict) and a.get("key")]
+        if not keys:
+            return []
+        # One request per author, a few at a time; map() keeps their order.
+        urls = [f"https://openlibrary.org{key}.json" for key in keys]
+        with ThreadPoolExecutor(max_workers=min(4, len(urls))) as pool:
+            records = list(pool.map(self._get_json, urls))
+        return [r["name"] for r in records if r and r.get("name")]
+
+
+def _cover(cover_id, size: str) -> Optional[str]:
+    """Cover URL in Open Library's S, M or L size."""
+    if not cover_id:
+        return None
+    return f"https://covers.openlibrary.org/b/id/{cover_id}-{size}.jpg"
 
 
 def _text(value) -> Optional[str]:

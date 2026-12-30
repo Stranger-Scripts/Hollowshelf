@@ -1,11 +1,14 @@
 """The orchestrating client that fans queries out across providers.
 
 ``BookClient`` owns the shared HTTP client (and its User-Agent) and the SQLite
-cache, then drives an ordered list of providers. Every provider is queried and
-the results are merged: duplicates of the same book are collapsed into one
+cache, then drives an ordered list of providers. All providers are queried at the
+same time and the results are merged: duplicates of the same book are collapsed into one
 (filling missing fields from lower-priority sources), and unique hits from each
 source are kept. Order = priority — a higher-priority provider's values win when
-two sources describe the same book.
+two sources describe the same book, whichever answers first.
+
+``iter_isbn`` and ``iter_title`` yield the merged results so far each time a
+provider answers; ``search_by_isbn`` and ``search_by_title`` wait for the end.
 
 Swap or extend the sources via ``providers``; per-source settings (API keys,
 etc.) flow through ``options`` to every provider.
@@ -13,6 +16,11 @@ etc.) flow through ``options`` to every provider.
 
 from __future__ import annotations
 
+import logging
+import time
+from collections.abc import Callable, Iterator
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from dataclasses import replace
 from itertools import zip_longest
 from typing import Optional
 
@@ -23,6 +31,8 @@ from .cache import Cache
 from .google_books import GoogleBooksClient
 from .models import BookResult
 from .openlibrary import OpenLibraryClient
+
+log = logging.getLogger(__name__)
 
 # Order = priority. Open Library first (good DE/EN + audiobook flags), Google
 # Books second (richer descriptions, broader fallback).
@@ -40,7 +50,6 @@ _ENRICH_FIELDS = (
     "year",
     "publisher",
     "language",
-    "cover_url",
     "description",
     "page_count",
 )
@@ -78,7 +87,6 @@ class BookClient:
 
         self._http = httpx.Client(
             headers={"User-Agent": user_agent},
-            timeout=10.0,
             follow_redirects=True,
         )
         self._cache = Cache(cache_path, cache_ttl_days)
@@ -87,9 +95,18 @@ class BookClient:
             cls(self._http, self._cache, self._options)
             for cls in (providers or DEFAULT_PROVIDERS)
         ]
+        # Room for a few lookups at once, so one that is stuck on a slow
+        # provider doesn't hold up the next.
+        self._pool = ThreadPoolExecutor(
+            max_workers=4 * len(self.providers), thread_name_prefix="lookup"
+        )
 
     def close(self) -> None:
+        # Doesn't wait: closing the HTTP client and cache makes any request
+        # still running fail, and that failure is contained in its thread.
+        self._pool.shutdown(wait=False, cancel_futures=True)
         self._http.close()
+        self._cache.close()
 
     # ----------------------------------------------------------------------- #
     #  Public API
@@ -102,17 +119,23 @@ class BookClient:
         and lower-priority hits fill in any fields it's missing (description,
         page count, cover, …).
         """
+        final: list[BookResult] = []
+        for final in self.iter_isbn(isbn):
+            pass
+        return final[0] if final else None
+
+    def iter_isbn(self, isbn: str) -> Iterator[list[BookResult]]:
+        """Like ``search_by_isbn``, but yield the result as it fills in.
+
+        Each item is the complete result so far: a list of zero or one books.
+        """
         isbn = isbn.replace("-", "").replace(" ", "").strip()
-        primary: Optional[BookResult] = None
-        for provider in self.providers:
+
+        def query(provider: MetadataProvider) -> list[BookResult]:
             res = provider.by_isbn(isbn)
-            if res is None:
-                continue
-            if primary is None:
-                primary = res
-            else:
-                _enrich(primary, res)
-        return primary
+            return [res] if res else []
+
+        return self._query_all(query, _merge_edition)
 
     def search_by_title(
         self,
@@ -127,16 +150,84 @@ class BookClient:
         represented within the ``limit``, and duplicates of the same book are
         collapsed onto the highest-priority copy.
         """
-        per_provider = [
-            provider.search(title, author, language, limit)
-            for provider in self.providers
-        ]
-        return _merge(per_provider, limit)
+        final: list[BookResult] = []
+        for final in self.iter_title(title, author, language, limit):
+            pass
+        return final
+
+    def iter_title(
+        self,
+        title: str,
+        author: Optional[str] = None,
+        language: Optional[str] = None,
+        limit: int = 10,
+    ) -> Iterator[list[BookResult]]:
+        """Like ``search_by_title``, but yield the merged list as it fills in."""
+        return self._query_all(
+            lambda provider: provider.search(title, author, language, limit),
+            lambda lists: _merge(lists, limit),
+        )
+
+    # ----------------------------------------------------------------------- #
+    #  Concurrent fan-out
+    # ----------------------------------------------------------------------- #
+
+    def _query_all(
+        self,
+        query: Callable[[MetadataProvider], list[BookResult]],
+        merge: Callable[[list[list[BookResult]]], list[BookResult]],
+    ) -> Iterator[list[BookResult]]:
+        """Query all providers at once; yield the merged hits after each answer.
+
+        A provider that raises or passes its deadline is logged and left out.
+        """
+        start = time.monotonic()
+        pending: dict[Future, int] = {
+            self._pool.submit(query, provider): rank
+            for rank, provider in enumerate(self.providers)
+        }
+        answers: dict[int, list[BookResult]] = {}
+        while pending:
+            next_deadline = min(self.providers[r].deadline for r in pending.values())
+            done, _ = wait(
+                pending,
+                timeout=max(0.0, start + next_deadline - time.monotonic()),
+                return_when=FIRST_COMPLETED,
+            )
+            for future in done:
+                provider = self.providers[rank := pending.pop(future)]
+                try:
+                    answers[rank] = future.result()
+                except Exception:
+                    log.exception("%s lookup failed", provider.name)
+            if done:
+                # Merging fills gaps in place, so work on copies: the originals
+                # are merged again when the next provider answers.
+                yield merge(
+                    [[replace(res) for res in answers[r]] for r in sorted(answers)]
+                )
+            elapsed = time.monotonic() - start
+            for future, rank in list(pending.items()):
+                provider = self.providers[rank]
+                if elapsed >= provider.deadline and not future.done():
+                    log.warning(
+                        "%s gave no answer within %.0f s", provider.name, elapsed
+                    )
+                    future.cancel()
+                    del pending[future]
 
 
 # --------------------------------------------------------------------------- #
 #  Merge / de-duplication across sources
 # --------------------------------------------------------------------------- #
+
+
+def _merge_edition(result_lists: list[list[BookResult]]) -> list[BookResult]:
+    """All hits describe the same ISBN: fold them into the highest-priority one."""
+    hits = [res for results in result_lists for res in results]
+    for other in hits[1:]:
+        _enrich(hits[0], other)
+    return hits[:1]
 
 
 def _merge(result_lists: list[list[BookResult]], limit: int) -> list[BookResult]:
@@ -170,5 +261,7 @@ def _enrich(keep: BookResult, other: BookResult) -> None:
     for fld in _ENRICH_FIELDS:
         if not getattr(keep, fld):
             setattr(keep, fld, getattr(other, fld))
+    if not keep.cover_url:  # the thumbnail has to show the same cover
+        keep.cover_url, keep.thumbnail_url = other.cover_url, other.thumbnail_url
     if keep.media == "unknown" and other.media != "unknown":
         keep.media = other.media

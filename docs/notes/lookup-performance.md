@@ -13,7 +13,7 @@ uv run python scripts/bench_lookup.py 978…       # your own ISBNs
 
 It prints every HTTP round trip with its duration, using a cold, throw-away cache.
 
-## Request chain today
+## Request chain before LKP-007
 
 Every step runs **sequentially** in one `run.io_bound` worker thread.
 
@@ -46,3 +46,23 @@ After that the UI loads up to 8 **large** (`-L.jpg`) covers from
 wall-clock time, and P7 improves how fast it feels. P1 is also a prerequisite
 for adding more sources (LKP-010/011). With sequential queries, every new
 provider adds its full latency to every lookup.
+
+## Result (2026-12-26)
+
+Implemented: P1 (concurrent providers, locked cache), P2 (authors fetched in
+parallel), P6 (per-provider timeout and deadline, progressive results) and P7
+(`-M` covers in result cards). P3 and P4 weren't needed to meet the target.
+P5 (negative cache) belongs to LKP-004 and P8 (failure messages) to LKP-003;
+both are still open.
+
+Measured on the Windows dev machine: 3 ISBNs × 5 runs, empty cache each run.
+"First result" is what the user waits for; before, nothing was shown until
+everything had finished.
+
+| ISBN lookup, first result | Before: median (max) | After: median (max) | Target (D-020) |
+|---------------------------|----------------------|---------------------|----------------|
+| Cold | 1.11 s (3.78 s) | 0.61 s (0.99 s) | ≤ 3 s |
+| Warm | 126 ms (644 ms) | < 1 ms (1 ms) | ≤ 200 ms |
+
+Caveat: keyless Google Books answered HTTP 429 (quota) to every request in both
+measurements, so these numbers say nothing about a successful Google lookup.

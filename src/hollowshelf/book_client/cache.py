@@ -9,15 +9,20 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 import time
+from pathlib import Path
 from typing import Optional
 
 
 class Cache:
     def __init__(self, path: str = "book_cache.db", ttl_days: int = 30):
         self.ttl = ttl_days * 86_400
-        # check_same_thread=False: lookups run in a worker thread (run.io_bound)
-        # while the cache is created on the main thread.
+        # One connection shared by all provider threads (check_same_thread=False),
+        # so every use of it goes through the lock.
+        self._lock = threading.Lock()
+        # The cache is disposable: its folder may be new, or deleted by the user.
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.execute(
             "CREATE TABLE IF NOT EXISTS cache "
@@ -26,9 +31,10 @@ class Cache:
         self.db.commit()
 
     def get(self, key: str) -> Optional[dict]:
-        row = self.db.execute(
-            "SELECT ts, body FROM cache WHERE key = ?", (key,)
-        ).fetchone()
+        with self._lock:
+            row = self.db.execute(
+                "SELECT ts, body FROM cache WHERE key = ?", (key,)
+            ).fetchone()
         if not row:
             return None
         ts, body = row
@@ -37,8 +43,13 @@ class Cache:
         return json.loads(body)
 
     def set(self, key: str, body: dict) -> None:
-        self.db.execute(
-            "INSERT OR REPLACE INTO cache VALUES (?, ?, ?)",
-            (key, time.time(), json.dumps(body)),
-        )
-        self.db.commit()
+        with self._lock:
+            self.db.execute(
+                "INSERT OR REPLACE INTO cache VALUES (?, ?, ?)",
+                (key, time.time(), json.dumps(body)),
+            )
+            self.db.commit()
+
+    def close(self) -> None:
+        with self._lock:
+            self.db.close()

@@ -217,7 +217,7 @@ Pri **M** · M1 · Status `Impl.` · Verify M
 
 **LKP-007: Lookup speed** *(new; see [notes/lookup-performance.md](notes/lookup-performance.md))*
 *As the owner, I want a lookup to feel quick, even with several sources enabled.*
-Pri **M** · M1 · Status `Open` · Verify T (benchmark script) + M
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_lookup.py`, benchmark script) + M
 - Enabled providers are queried **concurrently**; total latency is bounded by the slowest provider, not their sum.
 - Each provider has its own timeout, and one slow or failing provider never blocks the others' results.
 - Results appear progressively as each provider responds.

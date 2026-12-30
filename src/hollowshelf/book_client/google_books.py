@@ -53,6 +53,7 @@ class GoogleBooksClient(MetadataProvider):
         info = item.get("volumeInfo", {})
         ids = {x["type"]: x["identifier"] for x in info.get("industryIdentifiers", [])}
         images = info.get("imageLinks", {})
+        cover = (images.get("thumbnail") or "").replace("http://", "https://") or None
         return BookResult(
             title=info.get("title", "Unknown"),
             authors=info.get("authors", []),
@@ -61,8 +62,8 @@ class GoogleBooksClient(MetadataProvider):
             year=parse_year(info.get("publishedDate")),
             publisher=info.get("publisher"),
             language=info.get("language"),
-            cover_url=(images.get("thumbnail") or "").replace("http://", "https://")
-            or None,
+            cover_url=cover,
+            thumbnail_url=cover,  # already small
             description=info.get("description"),
             page_count=info.get("pageCount"),
             media=detect_media(info.get("title"), info.get("subtitle")),

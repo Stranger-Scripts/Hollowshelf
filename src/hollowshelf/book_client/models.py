@@ -21,6 +21,7 @@ class BookResult:
     publisher: Optional[str] = None
     language: Optional[str] = None  # ISO code, e.g. "de" / "en"
     cover_url: Optional[str] = None
+    thumbnail_url: Optional[str] = None  # small version of cover_url, for lists
     description: Optional[str] = None
     page_count: Optional[int] = None
     media: str = "unknown"  # print | ebook | audiobook | unknown
