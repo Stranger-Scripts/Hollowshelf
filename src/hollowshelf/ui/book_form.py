@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Optional
 
 from nicegui import run, ui
@@ -70,41 +71,58 @@ def _lookup_card(f: dict) -> None:
             spinner.visible = False
             results = ui.column().classes("w-full gap-2")
 
+            latest = 0  # number of the newest lookup; older ones stop updating
+
             def show(items: list[BookResult]) -> None:
                 results.clear()
-                if not items:
-                    with results:
-                        ui.label(_("No matches (or the API was unreachable).")).classes(
-                            "text-sm opacity-70"
-                        )
-                    return
                 with results:
                     for res in items:
                         _result_card(res, f)
 
+            async def run_lookup(updates: Iterator[list[BookResult]]) -> None:
+                """Show the results so far each time a source answers."""
+                nonlocal latest
+
+                def step() -> list[BookResult] | None:
+                    return next(updates, None)
+
+                latest += 1
+                current = latest
+                results.clear()
+                spinner.visible = True
+                shown: list[BookResult] = []
+                # Each step blocks until the next source answers; None = finished.
+                while (items := await run.io_bound(step)) is not None:
+                    if current != latest or results.is_deleted:
+                        return
+                    if items != shown:
+                        show(items)
+                        shown = items
+                if current != latest or results.is_deleted:
+                    return
+                spinner.visible = False
+                if not shown:
+                    with results:
+                        ui.label(_("No matches (or the API was unreachable).")).classes(
+                            "text-sm opacity-70"
+                        )
+
             async def do_isbn() -> None:
                 if not isbn.value.strip():
                     return
-                spinner.visible = True
-                res = await run.io_bound(
-                    state.get_client().search_by_isbn, isbn.value.strip()
-                )
-                spinner.visible = False
-                show([res] if res else [])
+                await run_lookup(state.get_client().iter_isbn(isbn.value.strip()))
 
             async def do_title() -> None:
                 if not title.value.strip():
                     return
-                spinner.visible = True
-                hits = await run.io_bound(
-                    state.get_client().search_by_title,
-                    title.value.strip(),
-                    author.value.strip() or None,
-                    lang.value,
-                    8,
+                await run_lookup(
+                    state.get_client().iter_title(
+                        title.value.strip(),
+                        author.value.strip() or None,
+                        lang.value,
+                        8,
+                    )
                 )
-                spinner.visible = False
-                show(hits)
 
             isbn_btn.on_click(do_isbn)
             isbn.on("keydown.enter", do_isbn)
@@ -115,8 +133,8 @@ def _lookup_card(f: dict) -> None:
 def _result_card(res: BookResult, f: dict) -> None:
     with ui.card().classes("w-full"):
         with ui.row().classes("items-start gap-3 no-wrap"):
-            if res.cover_url:
-                ui.image(res.cover_url).classes("w-16 h-24 object-cover rounded")
+            if thumbnail := res.thumbnail_url or res.cover_url:
+                ui.image(thumbnail).classes("w-16 h-24 object-cover rounded")
             with ui.column().classes("grow gap-0"):
                 ui.label(res.title).classes("font-semibold")
                 if res.authors:

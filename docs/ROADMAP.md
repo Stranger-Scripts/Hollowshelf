@@ -73,7 +73,7 @@ M2 and M3 can be swapped if export and restore feel more urgent than scanning.
 - [x] CI green on Linux **and** Windows
 - [x] The library lives in the OS user-data directory, and a backup is written on every start
 - [x] A test migration upgrades a populated DB without data loss
-- [ ] The LKP-007 target is met (before/after benchmark recorded in the PR)
+- [x] The LKP-007 target is met (before/after benchmark in [notes/lookup-performance.md](notes/lookup-performance.md#result-2026-12-26))
 - [ ] Tag `v0.2.0`, then start entering the real collection
 
 ---
@@ -169,6 +169,7 @@ Nothing here gets built before v1.0 unless it is promoted through the scope gate
 | UI-004 | Reading statistics dashboard (books/year, top genres, streaks, when a book was added) | README "Future Ideas" |
 | — | Other scanner inputs besides the webcam (you said "webcam *for now*") | 2026-11-14 |
 | — | **Maybe: scraper-type sources** (Amazon, Goodreads, Kobo, Moly, Biblio, …). Promoting one needs a decision on terms of service, breakage and maintenance cost. | 2026-11-14 (D-016) |
-| — | Other sources evaluated and parked (Apple/iTunes, WorldCat, Libris, BnF, DNB, ISBNPlus, paid APIs); see [notes/metadata-sources.md](notes/metadata-sources.md) | 2026-11-14 |
+| — | **DNB (German National Library) as a metadata source: candidate for M2**, to be decided at the M1→M2 review. Keyless SRU interface, MARC21-xml; aimed at better German-edition coverage. Promoting it needs a URS ID and a decision that amends D-016. It would plug into the source registry (LKP-008). | 2026-12-30 |
+| — | Other sources evaluated and parked (Apple/iTunes, WorldCat, Libris, BnF, ISBNPlus, paid APIs); see [notes/metadata-sources.md](notes/metadata-sources.md) | 2026-11-14 |
 | — | **Optional structured shelf locations** for large collections: a hierarchy such as room → bookcase → shelf (→ position), picked from a list instead of typed, so you can find a book and list what's on a given shelf. Extends CAT-006, which today is one free-text `location` per copy (D-018). Off by default; the free-text field stays for devices and services. | 2026-12-13 |
 | — | **Upgrade to NiceGUI 4.x.** A resolve during task 0.4 pulled 4.0.0 in unasked, so `nicegui` is pinned `<4` in `pyproject.toml`. 4.0 is a major rewrite: promote this only with time to re-verify every page. Natural home is M5 (UI-005). | 2026-11-14 (task 0.4) |
