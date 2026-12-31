@@ -3,8 +3,8 @@
 | Field    | Value                                                          |
 |----------|----------------------------------------------------------------|
 | Doc ID   | HS-URS-001                                                     |
-| Version  | 0.3 (draft)                                                    |
-| Date     | 2026-11-14                                                     |
+| Version  | 0.4 (draft)                                                    |
+| Date     | 2026-12-31                                                     |
 | Owner    | Gabriel Geissler                                               |
 | Status   | **Draft.** Priorities and milestones are *proposals* awaiting owner review. Section 4 lists the open decisions. |
 
@@ -61,7 +61,7 @@ Anything below is **out of scope for v1.0**. Reopening one requires a new entry 
   - Linux: pywebview with the Qt6 backend.
   - Windows: pywebview with WebView2.
 - **Network:** needed only for metadata lookups and the optional update check. Everything else has to work offline.
-- **Data:** one SQLite file with the FTS5 schema, plus a separate disposable API cache. Both live in OS user directories, never in the source tree (DATA-001).
+- **Data:** one SQLite file with the FTS5 schema, a folder of cover images (D-021), and a separate disposable API cache. All of them live in OS user directories, never in the source tree (DATA-001).
 
 ## 4. Open decisions (owner input needed)
 
@@ -73,7 +73,7 @@ These block or shape requirements. Each one should end up in DECISIONS.md.
 | OD-2 | ~~Flat model + `ownership` column, or a `work` + `copy` split?~~ **Work/copy split decided (D-018, supersedes D-008).** A wishlist entry is a work with no copy. The split lands at M1 start, while the DB holds only test data. | CAT-*, WISH-*, DATA-002 | ~~M1 start~~ done |
 | OD-3 | ~~`book.review` and journal entries with `entry_type='review'` overlap. Keep both?~~ **Both kept, with defined roles (D-019).** The work's `review` is the canonical, FTS-indexed one; journal `review` entries are dated per-read-through reviews. | REV-001, REV-002 | ~~M1~~ done |
 | OD-4 | German search quality: the `porter` tokenizer is English-only. Drop it, keep it, or run per-language indexes? | SRCH-004 | M3 |
-| OD-5 | Covers: hot-link the URL (breaks offline, see NFR-001), or cache images locally? | CAT-008, NFR-001 | M3 |
+| OD-5 | ~~Covers: hot-link the URL (breaks offline, see NFR-001), or cache images locally?~~ **Stored locally, as files next to the library (D-021).** | CAT-008, NFR-001 | ~~M3~~ done |
 | OD-6 | Distribution for v1.0: `uv tool install git+…`, a frozen binary (`nicegui-pack`/PyInstaller), or both? This decides what the release pipeline builds (REL-004). | REL-001, REL-004 | M4 |
 | OD-7 | ~~Performance targets (proposed, NFR-003 and LKP-007): confirm or adjust the numbers.~~ **Confirmed as proposed (D-020).** | NFR-003, LKP-007 | ~~M1~~ done |
 | OD-8 | ~~License: MIT / Apache-2.0 vs. GPL-3.0?~~ **MIT decided (D-017).** Linux binaries that bundle PyQt6 (GPL-3.0) ship under GPL terms as a whole. | LIC-001…003, OD-6 | ~~M0~~ done |
@@ -144,8 +144,12 @@ Pri **M** · M1 · Status `Impl.` · Verify T
 - Rating is 1–5 or empty; the database rejects other values.
 
 **CAT-008: Cover image**
-*As the owner, I want to see an item's cover.*
-Pri **C** · M3 · Status `Partial` (URL hot-link only) · Verify M · *Depends on OD-5*
+*As the owner, I want to see an item's cover, with or without a network connection.*
+Pri **C** · M1 · Status `Impl.` (T done: `tests/test_covers.py`; M checked on Linux, to be recorded in the PR) · Verify T + M · *Storage per D-021*
+- Saving an item stores its cover image locally, without delaying the save. From then on the local copy is shown.
+- Covers that have no local copy yet (older items, failed downloads, a restored backup) are downloaded in the background at startup.
+- When a download fails, the item is saved anyway and its page says the cover isn't stored locally.
+- The local copy is deleted once no item uses it any more.
 
 **CAT-009: Input validation**
 *As the owner, I want obviously wrong input caught before it reaches the database.*
@@ -428,8 +432,8 @@ Pri **M** · M1 · Status `Open` · Verify T
 
 | ID      | Requirement | Pri | MS | Status | Verify |
 |---------|-------------|-----|----|--------|--------|
-| NFR-001 | **Offline-first:** every function except lookup and the update check works with no network. Startup doesn't wait on the network. | M | M1 | Partial (covers, OD-5) | M |
-| NFR-002 | **Privacy** *(amended)*: the only outbound traffic is (a) lookup queries to **enabled** providers, with the configured User-Agent, and (b) the update check, if enabled. No telemetry. | M | M1 | Impl. (a) | M |
+| NFR-001 | **Offline-first:** every function except lookup and the update check works with no network. Startup doesn't wait on the network. | M | M1 | Impl. (covers: D-021) | M |
+| NFR-002 | **Privacy** *(amended)*: the only outbound traffic is (a) lookup queries to **enabled** providers, with the configured User-Agent, (b) the update check, if enabled, and (c) cover images from the URLs in lookup results and saved items, never with the email address. No telemetry. | M | M1 | Impl. (a, c) | M |
 | NFR-003 | **Performance (confirmed, D-020):** with 5,000 items, the grid loads in under 1 s and search returns in under 200 ms on the dev machine. | S | M1 | Open | T (benchmark) |
 | NFR-004 | **Platforms** *(amended, D-012)*: Linux and Windows 10/11 are supported; macOS depends on OD-1. CI runs on `ubuntu-latest` and `windows-latest` **from M1**. Each release gets a manual smoke test on Windows (window opens via WebView2, CRUD, lookup, scan, backup). | M | M1 (CI) / M4 (full) | Partial (CI on both; the manual Windows smoke test is M4) | T + M |
 | NFR-005 | **Zero ops:** no server process, no external service that has to be running, no config needed to start. | M | M1 | Impl. | M |
@@ -451,5 +455,6 @@ Pri **M** · M1 · Status `Open` · Verify T
 | Version | Date       | Change |
 |---------|------------|--------|
 | 0.1     | 2026-11-14 | Initial draft: requirements derived from the existing code, README and design notes. |
+| 0.4     | 2026-12-31 | **Covers are stored locally (D-021, resolves OD-5):** CAT-008 moved from M3 to M1 and got acceptance criteria. NFR-002 now names cover downloads. |
 | 0.3     | 2026-11-14 | **Source set narrowed (D-016):** added LKP-015 ISFDB; withdrew LKP-010 (Apple/iTunes) and LKP-012…014 (Amazon, Goodreads, Kobo), which moved to the Parking Lot as a *maybe*. Withdrew NG-08 (scraping), added NG-10 (paid/membership APIs), narrowed OD-9. Evaluated sources recorded in notes/metadata-sources.md. |
 | 0.2     | 2026-11-14 | Added WISH-001…004, SCAN-001…004, LKP-007…014 (lookup speed, source registry, key handling, Apple/iTunes, Hardcover; Amazon/Goodreads/Kobo recorded as Won't/Blocked), UI-005 (overhaul, last), UI-006, LIC-001…003, UPD-001…002, REL-004. Amended DATA-001 (platformdirs, schema as package resource, NiceGUI storage), NFR-002, NFR-004 (Windows, D-012), CAT-010, LKP-004. Added NG-08, NG-09 and OD-8…12. Milestones restructured to M0–M5. |

@@ -37,13 +37,19 @@ The library is stored outside the source tree, so it survives re-clones and
 
 | What | Linux (XDG) | Windows |
 |------|-------------|---------|
-| `library.db`, `backups/`, UI storage | `~/.local/share/hollowshelf/` | `%LOCALAPPDATA%\hollowshelf\` |
+| `library.db`, `backups/`, `covers/`, UI storage | `~/.local/share/hollowshelf/` | `%LOCALAPPDATA%\hollowshelf\` |
 | `book_cache.db` (disposable) | `~/.cache/hollowshelf/` | `%LOCALAPPDATA%\hollowshelf\Cache\` |
 
 Override the data directory with `HOLLOWSHELF_DATA_DIR` or
 `uv run hollowshelf --data-dir PATH` (the cache then moves under it too).
 If a library from an older version exists at `<repo>/data/library.db`, the
 first start offers a one-time import; the original file is left untouched.
+
+### Covers
+
+Cover images are stored in `covers/`, so they show without a network connection.
+Missing ones are downloaded in the background on the next start. That includes
+books added before this feature existed.
 
 ### Backups
 
@@ -54,7 +60,8 @@ the library, it first saves a copy next to it (such as `library.db.v0.bak`),
 which is never cleaned up automatically. If the upgrade fails, it is undone and
 the app says why. **Settings → Back up now** saves a copy to any
 path you choose. Each backup is a complete `library.db`, including your email
-and API key.
+and API key. Cover images aren't included: after a restore they are downloaded
+again from their saved addresses.
 
 ## Layout
 
@@ -66,6 +73,7 @@ src/hollowshelf/
   app.py                   # builds the DB, registers pages, runs the native window
   config.py                # paths (platformdirs) and constants
   backup.py                # automatic startup backups + "Back up now"
+  covers.py                # local copies of cover images
   migrations.py            # schema versions: creates and upgrades the library
   db.py                    # settings, book/note CRUD, FTS search
   book_client.py           # Open Library / Google Books lookup client

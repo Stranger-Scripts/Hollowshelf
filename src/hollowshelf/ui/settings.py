@@ -44,7 +44,8 @@ def _backup_card() -> None:
         ui.label(
             _(
                 "You can also save a copy anywhere you like, such as a USB drive. "
-                "It contains everything, including your email and API key."
+                "It contains everything, including your email and API key. Only "
+                "cover images are left out: they are downloaded again when needed."
             )
         ).classes("text-sm opacity-80")
 
@@ -175,6 +176,9 @@ def render() -> None:
             ).classes("text-xs font-mono opacity-70")
             ui.label(
                 _("Automatic backups: {path}").format(path=config.backup_dir())
+            ).classes("text-xs font-mono opacity-70")
+            ui.label(
+                _("Cover images: {path}").format(path=config.covers_dir())
             ).classes("text-xs font-mono opacity-70")
             ui.label(_("API cache: {path}").format(path=config.cache_path())).classes(
                 "text-xs font-mono opacity-70"

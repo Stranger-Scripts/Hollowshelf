@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from typing import Optional
 
 from nicegui import run, ui
 
-from .. import state
+from .. import config, covers, state
 from ..book_client import BookResult
 from ..i18n import _
 from . import common
@@ -38,9 +38,11 @@ def render(book_id: Optional[int]) -> None:
 
         if book is None:
             _lookup_card(f)
-        _form_card(f, book)
-        _action_row(f, book_id)
+        store_cover = _form_card(f, book)
+        _action_row(f, book_id, store_cover)
         if book is not None:
+            # Also covers a book that was just added: saving it leads here.
+            ui.timer(0, store_cover, once=True)
             _journal_card(book_id)
 
 
@@ -168,7 +170,8 @@ def _apply(res: BookResult, f: dict) -> None:
 # --------------------------------------------------------------------------- #
 
 
-def _form_card(f: dict, book: Optional[dict]) -> None:
+def _form_card(f: dict, book: Optional[dict]) -> Callable[[], Awaitable[None]]:
+    """Build the form. Returns the function that stores the saved cover locally."""
     b = book or {}
     with ui.card().classes("w-full gap-3"):
         with ui.row().classes("w-full gap-3 no-wrap"):
@@ -192,9 +195,13 @@ def _form_card(f: dict, book: Optional[dict]) -> None:
                     value=", ".join(b.get("genres", [])),
                 ).classes("w-full")
             # Cover preview (bound to the URL field once it exists, below).
-            with ui.column().classes("items-center gap-1"):
+            with ui.column().classes("items-center gap-1 w-32"):
                 ui.label(_("Cover")).classes("text-xs opacity-60")
                 cover = ui.image().classes("w-32 h-48 object-cover rounded border")
+                cover_problem = ui.label(
+                    _("Not saved locally. Hollowshelf tries again on every start.")
+                ).classes("text-xs text-negative")
+                cover_problem.visible = False
 
         with ui.row().classes("w-full gap-3 flex-wrap"):
             f["format"] = ui.select(
@@ -285,10 +292,25 @@ def _form_card(f: dict, book: Optional[dict]) -> None:
             ).classes("grow")
 
         # Wire the cover preview to the URL field.
-        cover.bind_source_from(f["cover_image_url"], "value")
+        cover_url = f["cover_image_url"]
+        cover.bind_source_from(cover_url, "value", common.cover_source)
+        cover_url.on_value_change(lambda: cover_problem.set_visibility(False))
 
         f["description"] = _markdown_field(_("Description"), b.get("description") or "")
         f["review"] = _markdown_field(_("Review"), b.get("review") or "")
+
+    async def store_cover() -> None:
+        url = cover_url.value or ""
+        if not covers.is_remote(url):
+            return
+        stored = await run.io_bound(covers.store, url, config.covers_dir())
+        # The page may be gone by now, or show another cover.
+        if cover.is_deleted or cover_url.value != url:
+            return
+        cover.set_source(common.cover_source(url))
+        cover_problem.visible = not stored
+
+    return store_cover
 
 
 def _markdown_field(label: str, value: str):
@@ -349,7 +371,9 @@ def _collect(f: dict) -> dict:
     }
 
 
-def _action_row(f: dict, book_id: Optional[int]) -> None:
+def _action_row(
+    f: dict, book_id: Optional[int], store_cover: Callable[[], Awaitable[None]]
+) -> None:
     with ui.row().classes("w-full justify-between"):
         ui.button(_("Cancel"), on_click=lambda: ui.navigate.to("/")).props("flat")
         with ui.row().classes("gap-2"):
@@ -360,10 +384,16 @@ def _action_row(f: dict, book_id: Optional[int]) -> None:
                     color="negative",
                     on_click=lambda: _confirm_delete(book_id),
                 ).props("outline")
-            ui.button(_("Save"), icon="save", on_click=lambda: _save(f, book_id))
+            ui.button(
+                _("Save"),
+                icon="save",
+                on_click=lambda: _save(f, book_id, store_cover),
+            )
 
 
-def _save(f: dict, book_id: Optional[int]) -> None:
+async def _save(
+    f: dict, book_id: Optional[int], store_cover: Callable[[], Awaitable[None]]
+) -> None:
     data = _collect(f)
     if not (data["title"] or "").strip():
         ui.notify(_("Title is required"), type="warning")
@@ -373,8 +403,12 @@ def _save(f: dict, book_id: Optional[int]) -> None:
         ui.notify(_("Book added"), type="positive")
         ui.navigate.to(f"/book/{new_id}")
     else:
+        before = state.db.get_book(book_id)
         state.db.update_book(book_id, data)
         ui.notify(_("Saved"), type="positive")
+        if before:
+            common.discard_cover(before["cover_image_url"])
+        await store_cover()
 
 
 def _confirm_delete(book_id: int) -> None:
@@ -384,7 +418,10 @@ def _confirm_delete(book_id: int) -> None:
             ui.button(_("Cancel"), on_click=dialog.close).props("flat")
 
             def do() -> None:
+                book = state.db.get_book(book_id)
                 state.db.delete_book(book_id)
+                if book:
+                    common.discard_cover(book["cover_image_url"])
                 dialog.close()
                 ui.notify(_("Deleted"))
                 ui.navigate.to("/")

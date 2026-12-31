@@ -5,7 +5,8 @@ User data lives in the OS per-user directories (DATA-001), resolved with
 
 | What                             | Linux (XDG)                   | Windows                            |
 |----------------------------------|-------------------------------|------------------------------------|
-| library.db, backups, UI storage  | ``~/.local/share/hollowshelf``| ``%LOCALAPPDATA%\\hollowshelf``    |
+| library.db, backups, covers,     | ``~/.local/share/hollowshelf``| ``%LOCALAPPDATA%\\hollowshelf``    |
+| UI storage                       |                               |                                    |
 | book_cache.db                    | ``~/.cache/hollowshelf``      | ``%LOCALAPPDATA%\\hollowshelf\\Cache`` |
 
 The data directory can be overridden with ``HOLLOWSHELF_DATA_DIR`` or the
@@ -60,6 +61,11 @@ def db_path() -> Path:
 def backup_dir() -> Path:
     """Automatic startup backups (DATA-003)."""
     return data_dir() / "backups"
+
+
+def covers_dir() -> Path:
+    """Local copies of cover images (CAT-008)."""
+    return data_dir() / "covers"
 
 
 def cache_path() -> Path:
