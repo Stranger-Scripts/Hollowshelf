@@ -40,7 +40,7 @@ After that the UI loads up to 8 **large** (`-L.jpg`) covers from
 | P5 | No negative caching (404s and failures aren't cached) | Repeat misses always hit the network | Cache "not found" with a short TTL (e.g. 1 day). Never cache 429/5xx. |
 | P6 | 10 s timeout per phase, no overall deadline, results shown only when everything has finished | One slow provider blocks the whole result | Shorter connect timeout, a per-lookup deadline, and **progressive results** (show each provider's hits as they arrive) |
 | P7 | Large covers in the result list | The UI *feels* slow even after data has arrived | Use `-S`/`-M` for the result cards and fetch `-L` only for the saved cover |
-| P8 | A keyless Google 429 looks identical to "no matches" | Hard to tell slow from failed | Part of LKP-003 (clear failure messages) |
+| P8 | A keyless Google 429 looks identical to "no matches" | Hard to tell slow from failed | Done in LKP-003 (clear failure messages) |
 
 **Expected impact (to confirm with the benchmark):** P1, P2 and P6 cut
 wall-clock time, and P7 improves how fast it feels. P1 is also a prerequisite

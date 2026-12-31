@@ -201,7 +201,7 @@ Pri **M** · M1 · Status `Impl.` · Verify M
 
 **LKP-003: Graceful failure**
 *As the owner, I want a lookup that fails (offline, 429 quota, timeout) to tell me what happened and leave the form usable.*
-Pri **M** · M1 · Status `Partial` · Verify T
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_lookup_errors.py`)
 - The message distinguishes "no match" from "a source failed" and says which one. No traceback; the form data is preserved.
 
 **LKP-004: Response cache**

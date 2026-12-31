@@ -13,6 +13,7 @@ from typing import Optional
 
 from ._util import parse_year
 from .base import MetadataProvider
+from .errors import LookupFailed
 from .media import detect_common_media, detect_media
 from .models import BookResult
 
@@ -23,6 +24,7 @@ _MARC_TO_ISO = {"ger": "de", "eng": "en"}
 
 class OpenLibraryClient(MetadataProvider):
     name = "openlibrary"
+    label = "Open Library"
 
     def by_isbn(self, isbn: str) -> Optional[BookResult]:
         # The edition endpoint exposes `physical_format`, which is the one place
@@ -103,8 +105,15 @@ class OpenLibraryClient(MetadataProvider):
         # One request per author, a few at a time; map() keeps their order.
         urls = [f"https://openlibrary.org{key}.json" for key in keys]
         with ThreadPoolExecutor(max_workers=min(4, len(urls))) as pool:
-            records = list(pool.map(self._get_json, urls))
+            records = list(pool.map(self._get_author, urls))
         return [r["name"] for r in records if r and r.get("name")]
+
+    def _get_author(self, url: str) -> Optional[dict]:
+        # A missing author isn't worth losing the whole book over.
+        try:
+            return self._get_json(url)
+        except LookupFailed:
+            return None
 
 
 def _cover(cover_id, size: str) -> Optional[str]:

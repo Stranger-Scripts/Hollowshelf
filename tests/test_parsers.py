@@ -110,8 +110,10 @@ def test_openlibrary_edition_without_authors(api):
     assert result.media == "unknown"
 
 
-def test_openlibrary_author_that_fails_to_load_is_left_out(api):
+@pytest.mark.parametrize("status", [404, 503])
+def test_openlibrary_author_that_fails_to_load_is_left_out(api, status):
     api.serve("/isbn/9780441013593.json", recorded("openlibrary_isbn_en.json"))
+    api.responses["/authors/OL79034A.json"] = httpx.Response(status)
 
     result = api.provider(OpenLibraryClient).by_isbn("9780441013593")
     assert result is not None
@@ -269,21 +271,9 @@ def test_google_search_request(api):
 
 
 @pytest.mark.parametrize("cls", [OpenLibraryClient, GoogleBooksClient])
-@pytest.mark.parametrize(
-    "response",
-    [
-        httpx.Response(200, json={}),
-        httpx.Response(200, text="<html>not json</html>"),
-        httpx.Response(404),
-        httpx.Response(429, json={"error": {"code": 429}}),
-        httpx.Response(503),
-    ],
-    ids=["empty", "not-json", "404", "429", "503"],
-)
-def test_no_usable_answer_means_no_result(api, cls, response):
-    api.respond = lambda request: httpx.Response(
-        response.status_code, content=response.content
-    )
+@pytest.mark.parametrize("status", [200, 404])
+def test_an_answer_without_a_book_means_no_result(api, cls, status):
+    api.respond = lambda request: httpx.Response(status, json={})
     provider = api.provider(cls)
     assert provider.search("Dune", None, None, 10) == []
     assert provider.by_isbn("9780441013593") is None
