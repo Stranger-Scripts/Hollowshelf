@@ -34,7 +34,8 @@ class OpenLibraryClient(MetadataProvider):
         authors = self._resolve_authors(data.get("authors", []))
         langs = data.get("languages", [])
         lang_code = langs[0]["key"].split("/")[-1] if langs else None
-        cover = data.get("covers", [None])[0]
+        # The list can be empty, and -1 stands for a removed cover.
+        cover = next((c for c in data.get("covers") or [] if c and c > 0), None)
 
         return BookResult(
             title=data.get("title", "Unknown"),
@@ -73,13 +74,19 @@ class OpenLibraryClient(MetadataProvider):
         out = []
         for d in data["docs"]:
             cover_i = d.get("cover_i")
+            # Every edition's ISBNs, both lengths mixed. An ISBN-10 is only used
+            # when there is no ISBN-13: the two may be different editions.
+            isbns = d.get("isbn") or []
+            isbn_13 = next((i for i in isbns if len(i) == 13), None)
+            isbn_10 = next((i for i in isbns if len(i) == 10), None)
             fmt = d.get("format")
             fmt_hint = " ".join(fmt) if isinstance(fmt, list) else fmt
             out.append(
                 BookResult(
                     title=d.get("title", "Unknown"),
                     authors=d.get("author_name", []),
-                    isbn_13=(d.get("isbn") or [None])[0],
+                    isbn_13=isbn_13,
+                    isbn_10=None if isbn_13 else isbn_10,
                     year=d.get("first_publish_year"),
                     publisher=(d.get("publisher") or [None])[0],
                     cover_url=_cover(cover_i, "L"),
