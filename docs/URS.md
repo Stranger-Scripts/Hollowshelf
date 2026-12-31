@@ -423,8 +423,8 @@ Pri **S** · M4 · Status `Open` · Verify T (version comparison, mocked API) + 
 - It can be disabled in Settings, and the About page has a "Check now" button.
 
 **UPD-002: Single-source version**
-Pri **M** · M1 · Status `Open` · Verify T
-- The version is defined once, in `pyproject.toml`, and read at runtime via `importlib.metadata`. Today it's duplicated in `pyproject.toml` and `__init__.py`.
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_version.py`)
+- The version is defined once, in `pyproject.toml`, and read at runtime via `importlib.metadata`.
 
 ---
 

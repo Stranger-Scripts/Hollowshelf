@@ -28,6 +28,7 @@ from typing import Optional
 
 import httpx
 
+from .. import __version__
 from .base import MetadataProvider
 from .cache import Cache
 from .errors import FailureReason, LookupFailed
@@ -65,7 +66,7 @@ class BookClient:
     """Metadata client combining one or more providers.
 
     The ``app_name``/``app_version``/``contact`` arguments build the User-Agent
-    Open Library asks for, e.g. ``"Hollowshelf/0.1.0 (contact: me@example.com)"``.
+    Open Library asks for, e.g. ``"Hollowshelf/1.2.3 (contact: me@example.com)"``.
     Hollowshelf passes the email the user entered on first run as ``contact``.
 
     ``providers`` (a list of ``MetadataProvider`` subclasses) changes the sources
@@ -81,7 +82,7 @@ class BookClient:
         cache_path: str = "book_cache.db",
         cache_ttl_days: int = 30,
         app_name: str = "Hollowshelf",
-        app_version: str = "0.1.0",
+        app_version: str = __version__,
         contact: Optional[str] = None,
         providers: Optional[list[type[MetadataProvider]]] = None,
         options: Optional[dict] = None,
