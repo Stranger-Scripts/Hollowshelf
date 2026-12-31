@@ -406,6 +406,16 @@ class Database:
         ]
         return book
 
+    def cover_urls(self) -> list[str]:
+        """Every cover URL in use, each one once."""
+        return [
+            r["cover_image_url"]
+            for r in self.conn.execute(
+                "SELECT DISTINCT cover_image_url FROM work "
+                "WHERE cover_image_url IS NOT NULL"
+            )
+        ]
+
     def list_copies(self, work_id: int) -> list[dict]:
         return [
             dict(r)

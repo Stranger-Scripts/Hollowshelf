@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
-from nicegui import ui
+from typing import Optional
 
-from .. import state
+from nicegui import run, ui
+
+from .. import config, covers, state
 from ..i18n import LANGUAGES, _, get_lang, set_lang
+
+# Where app.py serves the local cover images.
+COVERS_ROUTE = "/covers"
 
 # Ratings are language-neutral (stars / an em dash for "no rating").
 RATINGS = {0: "—", 1: "★", 2: "★★", 3: "★★★", 4: "★★★★", 5: "★★★★★"}
@@ -51,6 +56,33 @@ def backup_problem(code: str) -> str:
         "exists": _("That file already exists. Choose another name."),
         "damaged": _("The library file looks damaged, so no backup was written."),
     }.get(code, code)
+
+
+def cover_source(url: Optional[str]) -> str:
+    """What an image element should show for a cover URL: the local copy if any."""
+    if stored := covers.find(url, config.covers_dir()):
+        return f"{COVERS_ROUTE}/{stored.name}"
+    return url or ""
+
+
+async def store_missing_covers() -> None:
+    """Download every cover in the library that has no local copy yet.
+
+    Runs in the background at startup. Several failures in a row mean there is
+    no network, or a server wants a break, so the rest waits for the next start.
+    """
+    folder = config.covers_dir()
+    failures = 0
+    for url in covers.missing(state.db.cover_urls(), folder):
+        failures = 0 if await run.io_bound(covers.store, url, folder) else failures + 1
+        if failures == 5:
+            return
+
+
+def discard_cover(url: Optional[str]) -> None:
+    """Delete the local copy of a cover, unless a book still uses it."""
+    if url and url not in state.db.cover_urls():
+        covers.remove(url, config.covers_dir())
 
 
 def header(active: str = "") -> None:

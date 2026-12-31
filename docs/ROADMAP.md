@@ -55,7 +55,7 @@ M2 and M3 can be swapped if export and restore feel more urgent than scanning.
 | Scope | Requirements |
 |-------|--------------|
 | Verify existing (write tests or manual checks) | CAT-001…007, LKP-001…006, SRCH-001…003, REV-001…002, DATA-005, UI-001 |
-| Build new | **DATA-001** (platformdirs paths, schema in the package, NiceGUI storage), **DATA-003** (backups), **DATA-002** (migrations), **LKP-007** (concurrent, progressive lookups), UPD-002, CAT-009, LKP-003, LKP-004 (negative cache) |
+| Build new | **DATA-001** (platformdirs paths, schema in the package, NiceGUI storage), **DATA-003** (backups), **DATA-002** (migrations), **LKP-007** (concurrent, progressive lookups), **CAT-008** (covers stored locally; moved up from M3 on 2026-12-31), UPD-002, CAT-009, LKP-003, LKP-004 (negative cache) |
 | Platform | NFR-004: add `windows-latest` to the CI matrix |
 | Non-functional | NFR-001, NFR-002, NFR-003, NFR-005 |
 
@@ -109,7 +109,6 @@ M2 and M3 can be swapped if export and restore feel more urgent than scanning.
 | SRCH-004 German search quality | needs OD-4 |
 | PORT-001 CSV export | the "exit insurance" |
 | DATA-004 Restore from backup | |
-| CAT-008 Covers | needs OD-5 |
 | SRCH-005 Author/series/genre filters | *Could*: drop it if M3 drags |
 
 **Exit criteria**

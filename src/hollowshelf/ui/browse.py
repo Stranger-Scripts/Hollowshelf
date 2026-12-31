@@ -5,7 +5,7 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
-from nicegui import ui
+from nicegui import background_tasks, ui
 
 from .. import config, state
 from ..backup import copy_database
@@ -55,6 +55,7 @@ def _offer_legacy_import() -> None:
         state.pending_legacy_import = None
         dialog.close()
         ui.notify(_("Library imported."))
+        background_tasks.create(common.store_missing_covers())
         ui.navigate.reload()
 
     def _skip() -> None:

@@ -9,10 +9,13 @@ from nicegui import app, ui
 
 from . import backup, config, state
 from .db import OPEN_ERRORS, Database
-from .ui import book_form, browse, settings, startup_error
+from .ui import book_form, browse, common, settings, startup_error
 
 
 def _register_pages() -> None:
+    config.covers_dir().mkdir(parents=True, exist_ok=True)
+    app.add_static_files(common.COVERS_ROUTE, config.covers_dir())
+
     @ui.page("/")
     def _index() -> None:
         browse.render()
@@ -66,6 +69,7 @@ def main() -> None:
         # Late-bound on purpose: the legacy import (browse.py) swaps state.db.
         app.on_shutdown(lambda: state.db.close())
         _register_pages()
+        app.on_startup(common.store_missing_covers)
     ui.run(
         native=True,
         reload=False,
