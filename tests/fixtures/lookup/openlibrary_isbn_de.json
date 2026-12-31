@@ -1,0 +1,35 @@
+{
+  "title": "Der Wüstenplanet",
+  "authors": [
+    {
+      "key": "/authors/OL79034A"
+    }
+  ],
+  "publish_date": "Jan 11, 2016",
+  "publishers": [
+    "Heyne Verlag"
+  ],
+  "physical_format": "perfect paperback",
+  "full_title": "Der Wüstenplanet Roman",
+  "covers": [
+    15247677
+  ],
+  "works": [
+    {
+      "key": "/works/OL893414W"
+    }
+  ],
+  "key": "/books/OL32663508M",
+  "isbn_10": [
+    "3453317173"
+  ],
+  "isbn_13": [
+    "9783453317178"
+  ],
+  "number_of_pages": 800,
+  "languages": [
+    {
+      "key": "/languages/ger"
+    }
+  ]
+}

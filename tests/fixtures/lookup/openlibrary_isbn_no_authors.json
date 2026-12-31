@@ -1,0 +1,32 @@
+{
+  "title": "Good Omens",
+  "subtitle": "The Nice and Accurate Prophecies of Agnes Nutter, Witch",
+  "publish_date": "2006",
+  "publishers": [
+    "HarperTorch"
+  ],
+  "languages": [
+    {
+      "key": "/languages/eng"
+    }
+  ],
+  "covers": [
+    10482245
+  ],
+  "isbn_10": [
+    "0060853980"
+  ],
+  "isbn_13": [
+    "9780060853983"
+  ],
+  "author": [
+    "Gaiman, Neil."
+  ],
+  "key": "/books/OL7283145M",
+  "number_of_pages": 432,
+  "works": [
+    {
+      "key": "/works/OL453936W"
+    }
+  ]
+}

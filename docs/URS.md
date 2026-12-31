@@ -186,7 +186,7 @@ Pri **S** · M2 · Status `Open` · Verify T
 
 **LKP-001: Look up by ISBN or title/author**
 *As the owner, I want metadata filled in from an ISBN or a title so I don't have to type it.*
-Pri **M** · M1 · Status `Impl.` · Verify T (parsers, with recorded fixtures) + M (live)
+Pri **M** · M1 · Status `Partial` (T done: `tests/test_parsers.py`; the live check M is outstanding) · Verify T (parsers, with recorded fixtures) + M (live)
 - Enabled providers are ranked by priority: the highest-priority hit wins, and lower-priority hits fill in missing fields.
 - A result is shown for review and is only applied to the form when I confirm it.
 
@@ -433,7 +433,7 @@ Pri **M** · M1 · Status `Open` · Verify T
 | NFR-003 | **Performance (confirmed, D-020):** with 5,000 items, the grid loads in under 1 s and search returns in under 200 ms on the dev machine. | S | M1 | Open | T (benchmark) |
 | NFR-004 | **Platforms** *(amended, D-012)*: Linux and Windows 10/11 are supported; macOS depends on OD-1. CI runs on `ubuntu-latest` and `windows-latest` **from M1**. Each release gets a manual smoke test on Windows (window opens via WebView2, CRUD, lookup, scan, backup). | M | M1 (CI) / M4 (full) | Partial (CI on both; the manual Windows smoke test is M4) | T + M |
 | NFR-005 | **Zero ops:** no server process, no external service that has to be running, no config needed to start. | M | M1 | Impl. | M |
-| NFR-006 | **Maintainability:** `ruff check` and `ruff format --check` pass. The DB layer and the API parsers have automated tests. CI is green on `main`. | M | M0 | `Partial` (ruff green, DB layer tested, CI green on `main`; **API parser tests outstanding**) | T |
+| NFR-006 | **Maintainability:** `ruff check` and `ruff format --check` pass. The DB layer and the API parsers have automated tests. CI is green on `main`. | M | M0 | `Verified` | T |
 
 ## 8. Release requirements
 

@@ -1,0 +1,34 @@
+{
+  "title": "Dune",
+  "authors": [
+    {
+      "key": "/authors/OL79034A"
+    }
+  ],
+  "publish_date": "2005",
+  "publishers": [
+    "Ace Books"
+  ],
+  "languages": [
+    {
+      "key": "/languages/eng"
+    }
+  ],
+  "key": "/books/OL23126473M",
+  "works": [
+    {
+      "key": "/works/OL893414W"
+    }
+  ],
+  "covers": [
+    15202648
+  ],
+  "number_of_pages": 617,
+  "physical_format": "Paperback",
+  "isbn_10": [
+    "0441013597"
+  ],
+  "isbn_13": [
+    "9780441013593"
+  ]
+}
