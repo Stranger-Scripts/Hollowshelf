@@ -212,7 +212,7 @@ Pri **S** · M1 · Status `Impl.` · Verify T
 
 **LKP-005: Media type is a hint**
 *As the owner, I want the format guessed from metadata, while I keep the final say.*
-Pri **S** · M1 · Status `Impl.` · Verify M
+Pri **S** · M1 · Status `Verified` · Verify T (`tests/test_media.py`) + M
 - The detected format pre-selects the dropdown and can always be changed (D-006).
 
 **LKP-006: API identification**

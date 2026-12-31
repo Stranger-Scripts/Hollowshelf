@@ -13,7 +13,7 @@ from typing import Optional
 
 from ._util import parse_year
 from .base import MetadataProvider
-from .media import detect_media
+from .media import detect_common_media, detect_media
 from .models import BookResult
 
 # Open Library speaks MARC language codes, not ISO-1.
@@ -79,8 +79,6 @@ class OpenLibraryClient(MetadataProvider):
             isbns = d.get("isbn") or []
             isbn_13 = next((i for i in isbns if len(i) == 13), None)
             isbn_10 = next((i for i in isbns if len(i) == 10), None)
-            fmt = d.get("format")
-            fmt_hint = " ".join(fmt) if isinstance(fmt, list) else fmt
             out.append(
                 BookResult(
                     title=d.get("title", "Unknown"),
@@ -92,7 +90,7 @@ class OpenLibraryClient(MetadataProvider):
                     cover_url=_cover(cover_i, "L"),
                     thumbnail_url=_cover(cover_i, "M"),
                     page_count=d.get("number_of_pages_median"),
-                    media=detect_media(fmt_hint, d.get("title")),
+                    media=detect_common_media(d.get("format"), d.get("title")),
                     source=self.name,
                 )
             )
