@@ -155,6 +155,8 @@ def test_openlibrary_search_maps_each_hit(api):
         "Dune Messiah",
         "Der Wüstenplanet – Der Herzog von Caladan",
     ]
+    # Dune exists on paper and as an audiobook, so its format stays open.
+    assert results[0].media == "unknown"
     assert results[2] == BookResult(
         title="Der Wüstenplanet – Der Herzog von Caladan",
         authors=["Brian Herbert", "Kevin J. Anderson", "Wilhelm Heyne Verlag"],

@@ -141,9 +141,8 @@ def _result_card(res: BookResult, f: dict) -> None:
                 ui.label(res.title).classes("font-semibold")
                 if res.authors:
                     ui.label(", ".join(res.authors)).classes("text-sm")
-                meta = " · ".join(
-                    str(x) for x in (res.year, res.media, res.source) if x
-                )
+                media = res.media if res.media != "unknown" else None
+                meta = " · ".join(str(x) for x in (res.year, media, res.source) if x)
                 ui.label(meta).classes("text-xs opacity-70")
             ui.button(
                 _("Use"), icon="check", on_click=lambda r=res: _apply(r, f)
