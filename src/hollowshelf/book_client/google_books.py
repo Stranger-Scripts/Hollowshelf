@@ -22,6 +22,7 @@ _LANG_GB = {"de": "de", "en": "en", "ger": "de", "eng": "en"}
 
 class GoogleBooksClient(MetadataProvider):
     name = "google_books"
+    label = "Google Books"
 
     def by_isbn(self, isbn: str) -> Optional[BookResult]:
         data = self._get_json(_VOLUMES_URL, self._params({"q": f"isbn:{isbn}"}))

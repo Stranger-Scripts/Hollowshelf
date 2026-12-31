@@ -9,6 +9,8 @@ two sources describe the same book, whichever answers first.
 
 ``iter_isbn`` and ``iter_title`` yield the merged results so far each time a
 provider answers; ``search_by_isbn`` and ``search_by_title`` wait for the end.
+A provider that fails is skipped; ``on_failure`` tells the caller about it, so
+"nothing found" and "couldn't ask" stay apart.
 
 Swap or extend the sources via ``providers``; per-source settings (API keys,
 etc.) flow through ``options`` to every provider.
@@ -28,11 +30,15 @@ import httpx
 
 from .base import MetadataProvider
 from .cache import Cache
+from .errors import FailureReason, LookupFailed
 from .google_books import GoogleBooksClient
 from .models import BookResult
 from .openlibrary import OpenLibraryClient
 
 log = logging.getLogger(__name__)
+
+# Told about each source that gave no answer, and why.
+OnFailure = Callable[[MetadataProvider, FailureReason], None]
 
 # Order = priority. Open Library first (good DE/EN + audiobook flags), Google
 # Books second (richer descriptions, broader fallback).
@@ -124,10 +130,13 @@ class BookClient:
             pass
         return final[0] if final else None
 
-    def iter_isbn(self, isbn: str) -> Iterator[list[BookResult]]:
+    def iter_isbn(
+        self, isbn: str, on_failure: Optional[OnFailure] = None
+    ) -> Iterator[list[BookResult]]:
         """Like ``search_by_isbn``, but yield the result as it fills in.
 
         Each item is the complete result so far: a list of zero or one books.
+        ``on_failure`` is called from the thread that runs the iterator.
         """
         isbn = isbn.replace("-", "").replace(" ", "").strip()
 
@@ -135,7 +144,7 @@ class BookClient:
             res = provider.by_isbn(isbn)
             return [res] if res else []
 
-        return self._query_all(query, _merge_edition)
+        return self._query_all(query, _merge_edition, on_failure)
 
     def search_by_title(
         self,
@@ -161,11 +170,16 @@ class BookClient:
         author: Optional[str] = None,
         language: Optional[str] = None,
         limit: int = 10,
+        on_failure: Optional[OnFailure] = None,
     ) -> Iterator[list[BookResult]]:
-        """Like ``search_by_title``, but yield the merged list as it fills in."""
+        """Like ``search_by_title``, but yield the merged list as it fills in.
+
+        ``on_failure`` works as in ``iter_isbn``.
+        """
         return self._query_all(
             lambda provider: provider.search(title, author, language, limit),
             lambda lists: _merge(lists, limit),
+            on_failure,
         )
 
     # ----------------------------------------------------------------------- #
@@ -176,11 +190,17 @@ class BookClient:
         self,
         query: Callable[[MetadataProvider], list[BookResult]],
         merge: Callable[[list[list[BookResult]]], list[BookResult]],
+        on_failure: Optional[OnFailure] = None,
     ) -> Iterator[list[BookResult]]:
         """Query all providers at once; yield the merged hits after each answer.
 
-        A provider that raises or passes its deadline is logged and left out.
+        A provider that raises or passes its deadline is reported and left out.
         """
+
+        def failed(provider: MetadataProvider, reason: FailureReason) -> None:
+            if on_failure:
+                on_failure(provider, reason)
+
         start = time.monotonic()
         pending: dict[Future, int] = {
             self._pool.submit(query, provider): rank
@@ -198,8 +218,11 @@ class BookClient:
                 provider = self.providers[rank := pending.pop(future)]
                 try:
                     answers[rank] = future.result()
+                except LookupFailed as exc:  # already logged
+                    failed(provider, exc.reason)
                 except Exception:
                     log.exception("%s lookup failed", provider.name)
+                    failed(provider, FailureReason.ERROR)
             if done:
                 # Merging fills gaps in place, so work on copies: the originals
                 # are merged again when the next provider answers.
@@ -215,6 +238,7 @@ class BookClient:
                     )
                     future.cancel()
                     del pending[future]
+                    failed(provider, FailureReason.TIMEOUT)
 
 
 # --------------------------------------------------------------------------- #

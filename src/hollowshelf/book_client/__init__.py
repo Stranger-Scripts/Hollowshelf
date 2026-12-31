@@ -13,6 +13,7 @@ Module map (one concern per file, so a new source is easy to bolt on):
   - models.py        the ``BookResult`` shape every provider returns
   - cache.py         the SQLite TTL response cache
   - base.py          ``MetadataProvider`` — the per-source contract
+  - errors.py        ``LookupFailed`` — why a source gave no answer
   - openlibrary.py   the Open Library provider
   - google_books.py  the Google Books provider
   - media.py         shared print/ebook/audiobook detection
@@ -29,7 +30,8 @@ previous single-module version, so existing imports keep working.
 from __future__ import annotations
 
 from .base import MetadataProvider
-from .client import BookClient
+from .client import BookClient, OnFailure
+from .errors import FailureReason, LookupFailed
 from .google_books import GoogleBooksClient
 from .models import BookResult
 from .openlibrary import OpenLibraryClient
@@ -37,6 +39,9 @@ from .openlibrary import OpenLibraryClient
 __all__ = [
     "BookClient",
     "BookResult",
+    "FailureReason",
+    "LookupFailed",
+    "OnFailure",
     "MetadataProvider",
     "OpenLibraryClient",
     "GoogleBooksClient",

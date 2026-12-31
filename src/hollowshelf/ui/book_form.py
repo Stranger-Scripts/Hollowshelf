@@ -8,7 +8,7 @@ from typing import Optional
 from nicegui import run, ui
 
 from .. import config, covers, state
-from ..book_client import BookResult
+from ..book_client import BookClient, BookResult, FailureReason, OnFailure
 from ..i18n import _
 from . import common
 
@@ -81,9 +81,16 @@ def _lookup_card(f: dict) -> None:
                     for res in items:
                         _result_card(res, f)
 
-            async def run_lookup(updates: Iterator[list[BookResult]]) -> None:
+            async def run_lookup(
+                start: Callable[[BookClient, OnFailure], Iterator[list[BookResult]]],
+            ) -> None:
                 """Show the results so far each time a source answers."""
                 nonlocal latest
+                failures: list[tuple[str, FailureReason]] = []
+                client = state.get_client()
+                updates = start(
+                    client, lambda source, why: failures.append((source.label, why))
+                )
 
                 def step() -> list[BookResult] | None:
                     return next(updates, None)
@@ -103,33 +110,51 @@ def _lookup_card(f: dict) -> None:
                 if current != latest or results.is_deleted:
                     return
                 spinner.visible = False
-                if not shown:
-                    with results:
-                        ui.label(_("No matches (or the API was unreachable).")).classes(
+                with results:
+                    for source, reason in failures:
+                        with ui.row().classes("items-center gap-2 no-wrap"):
+                            ui.icon("warning", color="warning")
+                            ui.label(_failure_text(source, reason)).classes("text-sm")
+                    if not shown and len(failures) < len(client.providers):
+                        ui.label(_no_match_text(bool(failures))).classes(
                             "text-sm opacity-70"
                         )
 
             async def do_isbn() -> None:
                 if not isbn.value.strip():
                     return
-                await run_lookup(state.get_client().iter_isbn(isbn.value.strip()))
+                number = isbn.value.strip()
+                await run_lookup(lambda c, failed: c.iter_isbn(number, failed))
 
             async def do_title() -> None:
                 if not title.value.strip():
                     return
-                await run_lookup(
-                    state.get_client().iter_title(
-                        title.value.strip(),
-                        author.value.strip() or None,
-                        lang.value,
-                        8,
-                    )
-                )
+                query = (title.value.strip(), author.value.strip() or None, lang.value)
+                await run_lookup(lambda c, failed: c.iter_title(*query, 8, failed))
 
             isbn_btn.on_click(do_isbn)
             isbn.on("keydown.enter", do_isbn)
             title_btn.on_click(do_title)
             title.on("keydown.enter", do_title)
+
+
+def _failure_text(source: str, reason: FailureReason) -> str:
+    """Tell the user which source gave no answer, and what to do about it."""
+    if reason is FailureReason.UNREACHABLE:
+        text = _("{source} couldn't be reached. Check your internet connection.")
+    elif reason is FailureReason.TIMEOUT:
+        text = _("{source} took too long to answer. Try again in a moment.")
+    elif reason is FailureReason.RATE_LIMITED:
+        text = _("{source} has reached its request limit. Try again later.")
+    else:
+        text = _("{source} had a problem and gave no answer. Try again later.")
+    return text.format(source=source)
+
+
+def _no_match_text(some_failed: bool) -> str:
+    if some_failed:
+        return _("No matches from the sources that answered.")
+    return _("No matches.")
 
 
 def _result_card(res: BookResult, f: dict) -> None:
