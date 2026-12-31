@@ -58,4 +58,4 @@ A requirement is `Verified` only when all of these hold:
 2. Which requirements slipped, and why?
 3. Parking Lot triage: promote, keep or drop.
 4. Reprioritise the next milestone's scope.
-5. Tag the release.
+5. Set the version with `uv version X.Y.Z` (it updates `pyproject.toml`, `uv.lock` and the installed package), then tag the release.
