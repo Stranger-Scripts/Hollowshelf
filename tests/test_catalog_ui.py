@@ -1,79 +1,25 @@
-"""Adding, editing and deleting an item through the real pages (CAT-001 to CAT-007).
-
-Runs the pages in NiceGUI's user simulation: no browser, no network.
-"""
+"""Adding, editing and deleting an item through the real pages (CAT-001 to CAT-007)."""
 
 from __future__ import annotations
 
-import asyncio
-import sys
-from collections.abc import Awaitable, Callable, Iterator
-from contextlib import closing
-from pathlib import Path
-
 import pytest
 from nicegui import ui
-from nicegui.storage import Storage
-from nicegui.testing import User, UserInteraction, user_simulation
+from nicegui.testing import User
+from simulation import field, grid_titles, newest, on, simulate
 
-from hollowshelf import config, state
-from hollowshelf.app import _register_pages
-from hollowshelf.config import schema_sql
 from hollowshelf.db import Database
 from hollowshelf.ui import common
-
-Scenario = Callable[[User], Awaitable[None]]
-
-
-@pytest.fixture
-def library(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Database]:
-    """The app's library, in a folder of its own and past the first-run dialog."""
-    monkeypatch.setenv(config.DATA_DIR_ENV, str(tmp_path))
-    # The simulation empties NiceGUI's storage folder: never let that be a real one.
-    monkeypatch.setattr(Storage, "path", tmp_path / "storage")
-    with closing(Database(config.db_path(), schema_sql())) as db:
-        db.set_profile("Test", "test@example.com")
-        monkeypatch.setattr(state, "db", db)
-        yield db
-
-
-def simulate(scenario: Scenario) -> None:
-    async def main() -> None:
-        async with user_simulation() as user:
-            _register_pages()
-            await scenario(user)
-
-    # On its way out the simulation drops the modules that define pages.
-    modules = dict(sys.modules)
-    try:
-        asyncio.run(main())
-    finally:
-        sys.modules.update(modules)
-
-
-def _grid_titles(user: User) -> list[str]:
-    [grid] = user.find(ui.aggrid).elements
-    return [row["title"] for row in grid.options["rowData"]]
-
-
-def _newest[E: ui.element](elements: set[E]) -> E:
-    """The one created last: in a dialog, or in the form below the lookup."""
-    return max(elements, key=lambda element: element.id)
-
-
-def _field(user: User, label: str) -> ui.input:
-    return _newest(user.find(kind=ui.input, content=label).elements)
 
 
 def test_adding_an_item_with_only_a_title(library: Database) -> None:
     async def scenario(user: User) -> None:
         await user.open("/book/new")
-        _field(user, "Title").value = "Dune"
+        field(user, "Title").value = "Dune"
         user.find("Save").click()
         await user.should_see("Book added")
 
         await user.open("/")
-        assert _grid_titles(user) == ["Dune"]
+        assert grid_titles(user) == ["Dune"]
 
     simulate(scenario)
     assert [b["title"] for b in library.list_books(search="dune")] == ["Dune"]
@@ -83,11 +29,11 @@ def test_adding_an_item_with_only_a_title(library: Database) -> None:
 def test_saving_without_a_title_is_refused(library: Database, title: str) -> None:
     async def scenario(user: User) -> None:
         await user.open("/book/new")
-        _field(user, "Title").value = title
-        _field(user, "Publisher").value = "Ace Books"
+        field(user, "Title").value = title
+        field(user, "Publisher").value = "Ace Books"
         user.find("Save").click()
         await user.should_see("Title is required")
-        assert _field(user, "Publisher").value == "Ace Books"  # nothing is lost
+        assert field(user, "Publisher").value == "Ace Books"  # nothing is lost
 
     simulate(scenario)
     assert library.list_books() == []
@@ -98,7 +44,7 @@ def test_removing_the_title_of_an_item_is_refused(library: Database) -> None:
 
     async def scenario(user: User) -> None:
         await user.open(f"/book/{book_id}")
-        _field(user, "Title").value = ""
+        field(user, "Title").value = ""
         user.find("Save").click()
         await user.should_see("Title is required")
 
@@ -138,7 +84,7 @@ def test_the_form_shows_what_was_saved_and_keeps_it(library: Database) -> None:
 
     async def scenario(user: User) -> None:
         await user.open(f"/book/{book_id}")
-        assert _field(user, "Location").value == "Audible"  # CAT-006
+        assert field(user, "Location").value == "Audible"  # CAT-006
         user.find("Save").click()
         await user.should_see("Saved")
 
@@ -153,11 +99,11 @@ def test_changing_the_location(library: Database) -> None:
 
     async def scenario(user: User) -> None:
         await user.open(f"/book/{book_id}")
-        _field(user, "Location").value = "Kindle"
+        field(user, "Location").value = "Kindle"
         user.find("Save").click()
         await user.should_see("Saved")
         await user.open(f"/book/{book_id}")
-        assert _field(user, "Location").value == "Kindle"
+        assert field(user, "Location").value == "Kindle"
 
     simulate(scenario)
 
@@ -173,8 +119,8 @@ def test_deleting_asks_first(library: Database) -> None:
         await user.should_see(question)
         assert library.get_book(book_id) is not None  # not before the answer
 
-        confirm = _newest(user.find(kind=ui.button, content="Delete").elements)
-        UserInteraction(user, {confirm}, None).click()
+        confirm = newest(user.find(kind=ui.button, content="Delete").elements)
+        on(user, confirm).click()
         await user.should_see("Deleted")
 
     simulate(scenario)
