@@ -2,7 +2,8 @@
 
 Keying every HTTP lookup here is what keeps the app well under any informal
 provider rate limits — the same ISBN or title is never fetched twice within the
-TTL window.
+TTL window. "Not found" is worth remembering too, but only for a day: the source
+may add the book.
 """
 
 from __future__ import annotations
@@ -16,8 +17,11 @@ from typing import Optional
 
 
 class Cache:
-    def __init__(self, path: str = "book_cache.db", ttl_days: int = 30):
+    def __init__(
+        self, path: str = "book_cache.db", ttl_days: int = 30, not_found_days: int = 1
+    ):
         self.ttl = ttl_days * 86_400
+        self.not_found_ttl = not_found_days * 86_400
         # One connection shared by all provider threads (check_same_thread=False),
         # so every use of it goes through the lock.
         self._lock = threading.Lock()
@@ -31,18 +35,20 @@ class Cache:
         self.db.commit()
 
     def get(self, key: str) -> Optional[dict]:
+        """The stored answer, ``{}`` for a stored "not found", None for neither."""
         with self._lock:
             row = self.db.execute(
                 "SELECT ts, body FROM cache WHERE key = ?", (key,)
             ).fetchone()
         if not row:
             return None
-        ts, body = row
-        if time.time() - ts > self.ttl:
+        ts, body = row[0], json.loads(row[1])
+        if time.time() - ts > (self.ttl if body else self.not_found_ttl):
             return None
-        return json.loads(body)
+        return body
 
     def set(self, key: str, body: dict) -> None:
+        """Store an answer; an empty ``body`` means "not found"."""
         with self._lock:
             self.db.execute(
                 "INSERT OR REPLACE INTO cache VALUES (?, ?, ?)",

@@ -196,7 +196,7 @@ Pri **M** · M1 · Status `Partial` (T done: `tests/test_parsers.py`; the live c
 
 **LKP-002: Non-blocking lookup**
 *As the owner, I want the window to stay responsive during a lookup.*
-Pri **M** · M1 · Status `Impl.` · Verify M
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_lookup_ui.py`) + M
 - All HTTP runs off the UI event loop (D-005).
 
 **LKP-003: Graceful failure**
@@ -206,8 +206,8 @@ Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_lookup_errors.py`)
 
 **LKP-004: Response cache**
 *As the owner, I want repeat lookups to be instant and to spare the API quotas.*
-Pri **S** · M1 · Status `Impl.` · Verify T
-- Successful responses are cached with a 30-day TTL, and "not found" for 1 day (proposed). Errors (429/5xx) are never cached.
+Pri **S** · M1 · Status `Verified` · Verify T (`tests/test_cache.py`)
+- Successful responses are cached with a 30-day TTL, and "not found" for 1 day. Errors (429/5xx) are never cached.
 - The cache lives in the user cache directory (DATA-001) and can be deleted without any data loss.
 
 **LKP-005: Media type is a hint**
@@ -217,7 +217,7 @@ Pri **S** · M1 · Status `Verified` · Verify T (`tests/test_media.py`) + M
 
 **LKP-006: API identification**
 *As the owner, I want lookups to send a proper User-Agent, as Open Library asks.*
-Pri **M** · M1 · Status `Impl.` · Verify M
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_lookup_ui.py`) + M
 
 **LKP-007: Lookup speed** *(new; see [notes/lookup-performance.md](notes/lookup-performance.md))*
 *As the owner, I want a lookup to feel quick, even with several sources enabled.*

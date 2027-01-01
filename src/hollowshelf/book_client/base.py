@@ -48,15 +48,26 @@ class MetadataProvider:
 
     # -- shared: cached GET returning JSON ----------------------------------- #
 
-    def _get_json(self, url: str, params: Optional[dict] = None) -> Optional[dict]:
+    def _get_json(
+        self, url: str, params: Optional[dict] = None, results: Optional[str] = None
+    ) -> Optional[dict]:
         """Return the JSON at ``url``, or None if the source has no such record.
+
+        A search answers even when it finds nothing. ``results`` names the field
+        with its hits, so that an empty one counts as "no such record" as well.
 
         Raises ``LookupFailed`` when there is no usable answer. The original
         exception isn't chained: its message can hold the URL with an API key.
         """
-        key = url + "|" + json.dumps(params or {}, sort_keys=True)
+        # The API key doesn't change the answer, and shouldn't end up on disk.
+        question = {k: v for k, v in (params or {}).items() if k != "key"}
+        key = url + "|" + json.dumps(question, sort_keys=True)
         cached = self._cache.get(key)
-        if cached is not None:
+        if cached == {}:
+            return None
+        # Versions before 0.2.0 stored empty search answers as they came, for 30
+        # days. Those don't count: ask again.
+        if cached and (results is None or cached.get(results)):
             return cached
         try:
             r = self._http.get(url, params=params, timeout=self.timeout)
@@ -70,6 +81,7 @@ class MetadataProvider:
             status = exc.response.status_code
             if status == 404:
                 log.debug("%s: not found (%s)", self.name, url)
+                self._cache.set(key, {})
                 return None
             log.warning("%s request failed: HTTP %s (%s)", self.name, status, url)
             limited = status == 429
@@ -79,8 +91,10 @@ class MetadataProvider:
         except (httpx.HTTPError, ValueError) as exc:
             log.warning("%s request failed: %s (%s)", self.name, exc, url)
             raise LookupFailed(_reason(exc)) from None
+        if results and not data.get(results):
+            data = {}
         self._cache.set(key, data)
-        return data
+        return data or None
 
     # -- to implement in each provider -------------------------------------- #
 
