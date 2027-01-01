@@ -23,6 +23,7 @@ from __future__ import annotations
 import re
 import sqlite3
 import threading
+import unicodedata
 from pathlib import Path
 from typing import Any, Optional
 
@@ -41,6 +42,15 @@ _LANG_NAMES = {
 
 # Author display name expression reused across queries.
 _DISPLAY = "TRIM(COALESCE(first_name,'') || ' ' || COALESCE(last_name,''))"
+
+
+_WORD = re.compile(r"\w+")
+
+
+def _fold(text: str) -> str:
+    """Lower case without diacritics: "Bórges" -> "borges"."""
+    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
 def _int_or_none(value: Any) -> Optional[int]:
@@ -220,9 +230,8 @@ class Database:
             self._upsert_book(book_id, data)
 
     def delete_book(self, book_id: int) -> None:
-        with self._lock:
+        with self._lock, self.conn:
             self.conn.execute("DELETE FROM work WHERE work_id = ?", (book_id,))
-            self.conn.commit()
 
     def _upsert_book(self, work_id: Optional[int], d: dict) -> int:
         work_fields = {
@@ -332,13 +341,13 @@ class Database:
         status: Optional[str] = None,
         fmt: Optional[str] = None,
     ) -> list[dict]:
+        """The owned books: by title, or best match first when searching."""
         where, params = [], []
+        ids: Optional[list[int]] = None
         if search and search.strip():
-            ids = self._fts_ids(search.strip())
+            ids = self._search_ids(search.strip())
             if not ids:
                 return []
-            where.append(f"b.work_id IN ({', '.join('?' * len(ids))})")
-            params += ids
         if status:
             where.append("b.read_status = ?")
             params.append(status)
@@ -373,7 +382,12 @@ class Database:
         if where:
             sql += " WHERE " + " AND ".join(where)
         sql += " ORDER BY b.title COLLATE NOCASE"
-        return [dict(r) for r in self.conn.execute(sql, params)]
+        books = [dict(r) for r in self.conn.execute(sql, params)]
+        if ids is None:
+            return books
+        position = {work_id: i for i, work_id in enumerate(ids)}
+        found = [book for book in books if book["book_id"] in position]
+        return sorted(found, key=lambda book: position[book["book_id"]])
 
     def get_book(self, book_id: int) -> Optional[dict]:
         row = self.conn.execute(
@@ -451,66 +465,96 @@ class Database:
         ]
 
     def add_note(self, book_id: int, entry_type: str, content: str) -> None:
-        with self._lock:
+        with self._lock, self.conn:
             self.conn.execute(
                 "INSERT INTO work_note(work_id, entry_type, content) VALUES(?, ?, ?)",
                 (book_id, entry_type, content),
             )
-            self.conn.commit()
 
     def delete_note(self, note_id: int) -> None:
-        with self._lock:
+        with self._lock, self.conn:
             self.conn.execute("DELETE FROM work_note WHERE note_id = ?", (note_id,))
-            self.conn.commit()
 
     # --------------------------------------------------------------- search
-    def _fts_ids(self, query: str) -> list[int]:
-        """Book ids matching the query across catalog + notes, best first."""
-        match = self._fts_match(query)
-        ids: list[int] = []
-        seen: set[int] = set()
+    def _search_ids(self, query: str) -> list[int]:
+        """Ids of the books matching every word of the query, best first.
+
+        Books whose author matches come first (by title), then the other catalog
+        hits by relevance, then books that only match in a journal note.
+        """
+        if not re.search(r"\w", query):
+            return self._like_ids(query)
         try:
-            catalog = self.conn.execute(
-                "SELECT w.work_id AS book_id FROM work_fts "
-                "JOIN work w ON w.work_id = work_fts.rowid "
-                "WHERE work_fts MATCH ? "
+            catalog = self._ids(
+                "SELECT rowid FROM work_fts WHERE work_fts MATCH ? "
                 "ORDER BY bm25(work_fts, 10.0, 4.0, 1.0, 6.0)",
-                (match,),
+                self._fts_match(query),
             )
-            for r in catalog:
-                if r["book_id"] not in seen:
-                    seen.add(r["book_id"])
-                    ids.append(r["book_id"])
-            notes = self.conn.execute(
-                "SELECT n.work_id AS book_id FROM note_fts "
+            notes = self._ids(
+                "SELECT n.work_id FROM note_fts "
                 "JOIN work_note n ON n.note_id = note_fts.rowid "
                 "WHERE note_fts MATCH ? ORDER BY rank",
-                (match,),
+                self._fts_match(query),
             )
-            for r in notes:
-                if r["book_id"] not in seen:
-                    seen.add(r["book_id"])
-                    ids.append(r["book_id"])
+            by_author = self._author_ids(query)
         except sqlite3.OperationalError:
             # Malformed FTS expression — fall back to a forgiving LIKE scan.
-            like = f"%{query}%"
-            for r in self.conn.execute(
-                "SELECT work_id AS book_id FROM work "
-                "WHERE title LIKE ? OR description LIKE ? OR review LIKE ?",
-                (like, like, like),
-            ):
-                if r["book_id"] not in seen:
-                    seen.add(r["book_id"])
-                    ids.append(r["book_id"])
-        return ids
+            return self._like_ids(query)
+        return list(dict.fromkeys(by_author + catalog + notes))
+
+    def _ids(self, sql: str, *params: str) -> list[int]:
+        return [row[0] for row in self.conn.execute(sql, params)]
+
+    def _author_ids(self, query: str) -> list[int]:
+        """Books where an author's name matches, alone or together with the texts.
+
+        Names aren't in the full-text index, which covers one table. There are
+        few enough of them to compare here, by the same rules: from the start of
+        a word, ignoring case and diacritics.
+        """
+        names: dict[int, list[str]] = {}
+        for work_id, name in self.conn.execute(
+            f"SELECT wa.work_id, {_DISPLAY} FROM work_author wa "
+            "JOIN author a ON a.author_id = wa.author_id "
+            "JOIN work w ON w.work_id = wa.work_id "
+            "WHERE wa.role = 'author' ORDER BY w.title COLLATE NOCASE"
+        ):
+            names.setdefault(work_id, []).extend(_WORD.findall(_fold(name)))
+
+        found: Optional[set[int]] = None
+        any_author: set[int] = set()
+        for word in _WORD.findall(query):
+            start = _fold(word)
+            authors = {
+                work_id
+                for work_id, parts in names.items()
+                if any(part.startswith(start) for part in parts)
+            }
+            any_author |= authors
+            texts = self._ids(
+                "SELECT rowid FROM work_fts WHERE work_fts MATCH ?",
+                self._fts_match(word),
+            )
+            hits = authors.union(texts)
+            found = hits if found is None else found & hits
+        matches = (found or set()) & any_author
+        return [work_id for work_id in names if work_id in matches]
+
+    def _like_ids(self, query: str) -> list[int]:
+        escaped = re.sub(r"([\\%_])", r"\\\1", query)
+        like = f"%{escaped}%"
+        return self._ids(
+            "SELECT work_id FROM work WHERE title LIKE ? ESCAPE '\\' "
+            "OR description LIKE ? ESCAPE '\\' OR review LIKE ? ESCAPE '\\'",
+            like,
+            like,
+            like,
+        )
 
     @staticmethod
     def _fts_match(query: str) -> str:
         """Turn free text into a safe FTS5 prefix query (implicit AND)."""
-        tokens = re.findall(r"\w+", query, flags=re.UNICODE)
-        if not tokens:
-            return '""'
-        return " ".join(f'"{t}"*' for t in tokens)
+        return " ".join(f'"{word}"*' for word in _WORD.findall(query))
 
     def close(self) -> None:
         self.conn.close()

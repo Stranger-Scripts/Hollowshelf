@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Iterator
+from datetime import UTC, datetime, tzinfo
 from typing import Optional
 
 from nicegui import run, ui
@@ -476,7 +477,7 @@ def _journal_card(book_id: int) -> None:
                         with ui.row().classes("w-full justify-between items-center"):
                             ui.label(
                                 f"{labels.get(n['entry_type'], n['entry_type'])}"
-                                f" · {n['note_date']}"
+                                f" · {_entry_date(n['note_date'])}"
                             ).classes("text-xs opacity-70")
                             ui.button(
                                 icon="delete",
@@ -514,6 +515,15 @@ def _journal_card(book_id: int) -> None:
 
         ui.button(_("Add note"), icon="add", on_click=add)
         refresh()
+
+
+def _entry_date(stored: str, tz: Optional[tzinfo] = None) -> str:
+    """The database stores UTC; show the time on the user's clock."""
+    try:
+        date = datetime.fromisoformat(stored).replace(tzinfo=UTC)
+    except ValueError:
+        return stored
+    return date.astimezone(tz).strftime("%Y-%m-%d %H:%M")
 
 
 def _del_note(note_id: int, refresh) -> None:

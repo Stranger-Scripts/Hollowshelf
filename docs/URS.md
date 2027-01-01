@@ -290,19 +290,19 @@ Pri **S** · M2 · Status `Open` · Verify M
 ### 6.5 SRCH: Search and browse
 
 **SRCH-001: Library grid**
-Pri **M** · M1 · Status `Impl.` · Verify M
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_search.py`) + M
 - Columns: title, authors, series, format, status, rating, year. Double-clicking a row opens the item.
 
 **SRCH-002: Full-text search**
-*As the owner, I want one search box that finds items by title, subtitle, description, review, or my journal notes.*
-Pri **M** · M1 · Status `Impl.` · Verify T
+*As the owner, I want one search box that finds items by title, subtitle, author, description, review, or my journal notes.*
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_search.py`)
 - Prefix matching works ("tolk" finds Tolkien).
 - Diacritics are ignored ("Borges" matches "Bórges").
 - Catalog hits rank above note-only hits.
 - Malformed input never raises an error; it falls back to a LIKE search.
 
 **SRCH-003: Filters (status, format)**
-Pri **M** · M1 · Status `Impl.` · Verify T
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_search.py`)
 
 **SRCH-004: German-language search quality** · Pri **S** · M3 · Status `Open` · Verify T · *Depends on OD-4*
 
@@ -312,11 +312,11 @@ Pri **M** · M1 · Status `Impl.` · Verify T
 
 **REV-001: Markdown review**
 *As the owner, I want to write a review in markdown with a live preview.*
-Pri **M** · M1 · Status `Impl.` · Verify M · *Roles per D-019: this is the single canonical review*
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_journal.py`) + M · *Roles per D-019: this is the single canonical review*
 
 **REV-002: Reading journal**
 *As the owner, I want dated entries per item (note, review, quote, progress) that build up over time.*
-Pri **M** · M1 · Status `Impl.` · Verify T
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_journal.py`)
 
 ### 6.7 DATA: Data integrity, storage and safety
 
@@ -354,7 +354,7 @@ Pri **M** · M1 · Status `Verified` · Verify T
 **DATA-004: Restore** · Pri **S** · M3 · Status `Open` · Verify T
 
 **DATA-005: Referential integrity**
-Pri **M** · M1 · Status `Impl.` · Verify T
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_journal.py`)
 - `PRAGMA foreign_keys = ON` on every connection, and the FTS triggers keep the indexes in sync after insert, update and delete.
 
 ### 6.8 PORT: Data portability
