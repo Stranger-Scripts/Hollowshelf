@@ -105,41 +105,41 @@ These block or shape requirements. Each one should end up in DECISIONS.md.
 
 **CAT-001: Add an item**
 *As the owner, I want to add an item I own so the catalog matches my shelves and devices.*
-Pri **M** · M1 · Status `Impl.` · Verify T
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_catalog.py`, `tests/test_catalog_ui.py`)
 - The item can be saved with only a title; every other field is optional.
 - Saving without a title is rejected with a visible message, and nothing is written.
 - After saving, the item shows up in the library grid and in search results.
 
 **CAT-002: Edit and delete an item**
 *As the owner, I want to correct or remove an item.*
-Pri **M** · M1 · Status `Impl.` · Verify T
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_catalog.py`, `tests/test_catalog_ui.py`)
 - Edits persist after the app restarts.
 - Delete asks for confirmation, and it removes the item's journal entries and author/genre links (cascade).
 - After a delete the item no longer appears in search results (FTS index in sync).
 
 **CAT-003: Three formats with format-specific fields**
 *As the owner, I want to record whether an item is physical, ebook or audiobook, along with the fields that matter for each.*
-Pri **M** · M1 · Status `Impl.` · Verify T
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_catalog.py`, `tests/test_catalog_ui.py`)
 - Format is one of `physical | ebook | audiobook`; the database rejects anything else.
 - Page count (physical/ebook), duration in minutes (audiobook) and file format (ebook/audio) can all be stored.
 
 **CAT-004: Contributors with roles**
 *As the owner, I want several authors in cover order, plus narrators for audiobooks.*
-Pri **M** · M1 · Status `Impl.` · Verify T
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_catalog.py`)
 - An item can have N authors and N narrators, stored with role and order.
 - An author is stored once and reused across items (no duplicate author rows for the same name).
 
 **CAT-005: Series**
 *As the owner, I want to record a series and an item's position in it (including 1.5 for novellas).*
-Pri **S** · M1 · Status `Impl.` · Verify T
+Pri **S** · M1 · Status `Verified` · Verify T (`tests/test_catalog.py`)
 
 **CAT-006: Location**
 *As the owner, I want to know where an item lives: a shelf, a device, or a service.*
-Pri **M** · M1 · Status `Impl.` · Verify M
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_catalog_ui.py`)
 
 **CAT-007: Personal metadata**
 *As the owner, I want to track reading status, rating and acquisition date.*
-Pri **M** · M1 · Status `Impl.` · Verify T
+Pri **M** · M1 · Status `Verified` · Verify T (`tests/test_catalog.py`, `tests/test_catalog_ui.py`)
 - Status is one of `unread | reading | read | dnf | reference`.
 - Rating is 1–5 or empty; the database rejects other values.
 

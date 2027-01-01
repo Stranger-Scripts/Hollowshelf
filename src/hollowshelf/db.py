@@ -210,15 +210,14 @@ class Database:
 
     # -------------------------------------------------------------- book CRUD
     def create_book(self, data: dict) -> int:
-        with self._lock:
-            book_id = self._upsert_book(None, data)
-            self.conn.commit()
-        return book_id
+        # As a context manager the connection commits, or rolls back on an
+        # error: a rejected item must not be saved in part by the next commit.
+        with self._lock, self.conn:
+            return self._upsert_book(None, data)
 
     def update_book(self, book_id: int, data: dict) -> None:
-        with self._lock:
+        with self._lock, self.conn:
             self._upsert_book(book_id, data)
-            self.conn.commit()
 
     def delete_book(self, book_id: int) -> None:
         with self._lock:
@@ -355,21 +354,25 @@ class Database:
         sql = f"""
             SELECT b.work_id AS book_id, b.title, b.subtitle, c.format,
                    b.read_status, b.rating, b.publication_date, b.series_position,
-                   COALESCE(GROUP_CONCAT(
-                       CASE WHEN wa.role = 'author' THEN {_DISPLAY} END, ', '
+                   COALESCE((
+                       SELECT GROUP_CONCAT(name, ', ') FROM (
+                           SELECT {_DISPLAY} AS name
+                           FROM work_author wa
+                           JOIN author a ON a.author_id = wa.author_id
+                           WHERE wa.work_id = b.work_id AND wa.role = 'author'
+                           ORDER BY wa.author_order
+                       )
                    ), '') AS authors,
                    s.name AS series
             FROM work b
             JOIN copy c ON c.copy_id = (
                 SELECT MIN(copy_id) FROM copy WHERE work_id = b.work_id
             )
-            LEFT JOIN work_author wa ON wa.work_id = b.work_id
-            LEFT JOIN author a       ON a.author_id = wa.author_id
-            LEFT JOIN series s       ON s.series_id = b.series_id
+            LEFT JOIN series s ON s.series_id = b.series_id
         """
         if where:
             sql += " WHERE " + " AND ".join(where)
-        sql += " GROUP BY b.work_id ORDER BY b.title COLLATE NOCASE"
+        sql += " ORDER BY b.title COLLATE NOCASE"
         return [dict(r) for r in self.conn.execute(sql, params)]
 
     def get_book(self, book_id: int) -> Optional[dict]:
