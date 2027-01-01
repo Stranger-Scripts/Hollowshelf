@@ -153,7 +153,7 @@ Pri **C** · M1 · Status `Impl.` (T done: `tests/test_covers.py`; M checked on 
 
 **CAT-009: Input validation**
 *As the owner, I want obviously wrong input caught before it reaches the database.*
-Pri **S** · M1 · Status `Open` · Verify T
+Pri **S** · M1 · Status `Verified` · Verify T (`tests/test_validation.py`)
 - An ISBN-13 checksum failure triggers a warning (non-blocking).
 - Dates must match `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; anything else is rejected with a message.
 

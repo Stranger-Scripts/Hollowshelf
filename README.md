@@ -76,6 +76,7 @@ src/hollowshelf/
   covers.py                # local copies of cover images
   migrations.py            # schema versions: creates and upgrades the library
   db.py                    # settings, book/note CRUD, FTS search
+  validation.py            # checks for ISBNs and dates typed in the form
   book_client.py           # Open Library / Google Books lookup client
   state.py                 # shared DB handle + lazily-built API client
   ui/
