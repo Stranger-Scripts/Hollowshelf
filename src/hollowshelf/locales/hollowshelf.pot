@@ -1,243 +1,286 @@
-#: src/hollowshelf/ui/book_form.py:26
+# Translations template for PROJECT.
+# Copyright (C) 2027 ORGANIZATION
+# This file is distributed under the same license as the PROJECT project.
+# FIRST AUTHOR <EMAIL@ADDRESS>, 2027.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PROJECT VERSION\n"
+"Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
+"POT-Creation-Date: 2027-01-01 12:32+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.18.0\n"
+
+#: src/hollowshelf/ui/book_form.py:30
 msgid "That book no longer exists."
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:27
+#: src/hollowshelf/ui/book_form.py:31
 msgid "Back to library"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:34
+#: src/hollowshelf/ui/book_form.py:38
 msgid "Add a book"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:36
+#: src/hollowshelf/ui/book_form.py:40
 #, python-brace-format
 msgid "Edit · {title}"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:56
+#: src/hollowshelf/ui/book_form.py:60
 msgid "Look up metadata (Open Library / Google Books)"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:61
+#: src/hollowshelf/ui/book_form.py:65
 msgid "Search ISBN"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:63 src/hollowshelf/ui/book_form.py:203
+#: src/hollowshelf/ui/book_form.py:67 src/hollowshelf/ui/book_form.py:209
 #: src/hollowshelf/ui/browse.py:121
 msgid "Title"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:64
+#: src/hollowshelf/ui/book_form.py:68
 msgid "Author"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:66
+#: src/hollowshelf/ui/book_form.py:70
 msgid "Any"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:66
+#: src/hollowshelf/ui/book_form.py:70
 msgid "English"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:66
+#: src/hollowshelf/ui/book_form.py:70
 msgid "German"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:68
+#: src/hollowshelf/ui/book_form.py:72
 msgid "Language"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:70
+#: src/hollowshelf/ui/book_form.py:74
 msgid "Search title"
-msgstr ""
-
-#: src/hollowshelf/ui/book_form.py:144
-#, python-brace-format
-msgid "{source} couldn't be reached. Check your internet connection."
-msgstr ""
-
-#: src/hollowshelf/ui/book_form.py:146
-#, python-brace-format
-msgid "{source} took too long to answer. Try again in a moment."
 msgstr ""
 
 #: src/hollowshelf/ui/book_form.py:148
 #, python-brace-format
-msgid "{source} has reached its request limit. Try again later."
+msgid "{source} couldn't be reached. Check your internet connection."
 msgstr ""
 
 #: src/hollowshelf/ui/book_form.py:150
 #, python-brace-format
+msgid "{source} took too long to answer. Try again in a moment."
+msgstr ""
+
+#: src/hollowshelf/ui/book_form.py:152
+#, python-brace-format
+msgid "{source} has reached its request limit. Try again later."
+msgstr ""
+
+#: src/hollowshelf/ui/book_form.py:154
+#, python-brace-format
 msgid "{source} had a problem and gave no answer. Try again later."
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:156
+#: src/hollowshelf/ui/book_form.py:160
 msgid "No matches from the sources that answered."
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:157
+#: src/hollowshelf/ui/book_form.py:161
 msgid "No matches."
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:173
+#: src/hollowshelf/ui/book_form.py:177
 msgid "Use"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:189
+#: src/hollowshelf/ui/book_form.py:195
 #, python-brace-format
 msgid "Filled from “{title}”"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:207
+#: src/hollowshelf/ui/book_form.py:213
 msgid "Subtitle"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:210
+#: src/hollowshelf/ui/book_form.py:216
 msgid "Authors (one per line)"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:214
+#: src/hollowshelf/ui/book_form.py:220
 msgid "Narrators (one per line, optional)"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:218
+#: src/hollowshelf/ui/book_form.py:224
 msgid "Genres (comma-separated)"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:223
+#: src/hollowshelf/ui/book_form.py:229
 msgid "Cover"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:226
+#: src/hollowshelf/ui/book_form.py:232
 msgid "Not saved locally. Hollowshelf tries again on every start."
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:234 src/hollowshelf/ui/browse.py:109
+#: src/hollowshelf/ui/book_form.py:240 src/hollowshelf/ui/browse.py:109
 #: src/hollowshelf/ui/browse.py:127
 msgid "Format"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:239 src/hollowshelf/ui/browse.py:104
+#: src/hollowshelf/ui/book_form.py:245 src/hollowshelf/ui/browse.py:104
 #: src/hollowshelf/ui/browse.py:129
 msgid "Status"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:244 src/hollowshelf/ui/browse.py:131
+#: src/hollowshelf/ui/book_form.py:250 src/hollowshelf/ui/browse.py:131
 msgid "Rating"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:248
+#: src/hollowshelf/ui/book_form.py:254
 msgid "Language code"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:260
+#: src/hollowshelf/ui/book_form.py:266
 msgid "Publisher"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:264
+#: src/hollowshelf/ui/book_form.py:269
 msgid "Published"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:272
+#: src/hollowshelf/ui/book_form.py:271
+msgid "YYYY"
+msgstr ""
+
+#: src/hollowshelf/ui/book_form.py:275
 msgid "Acquired"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:281
+#: src/hollowshelf/ui/book_form.py:277
+msgid "YYYY-MM-DD"
+msgstr ""
+
+#: src/hollowshelf/ui/book_form.py:288
 msgid "Pages"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:286
+#: src/hollowshelf/ui/book_form.py:293
 msgid "Duration (min)"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:292
+#: src/hollowshelf/ui/book_form.py:299
 msgid "File format"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:298 src/hollowshelf/ui/browse.py:125
+#: src/hollowshelf/ui/book_form.py:305 src/hollowshelf/ui/browse.py:125
 msgid "Series"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:302
+#: src/hollowshelf/ui/book_form.py:309
 msgid "Series #"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:309
+#: src/hollowshelf/ui/book_form.py:316
 msgid "Location"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:311
+#: src/hollowshelf/ui/book_form.py:318
 msgid "Shelf B3, Kindle, Audible…"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:314
+#: src/hollowshelf/ui/book_form.py:321
 msgid "Cover image URL"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:323
+#: src/hollowshelf/ui/book_form.py:330
 msgid "Description"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:324 src/hollowshelf/ui/common.py:43
+#: src/hollowshelf/ui/book_form.py:331 src/hollowshelf/ui/common.py:43
 msgid "Review"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:402 src/hollowshelf/ui/book_form.py:442
+#: src/hollowshelf/ui/book_form.py:350
+msgid "Not a valid ISBN"
+msgstr ""
+
+#: src/hollowshelf/ui/book_form.py:355
+msgid "Not a valid date"
+msgstr ""
+
+#: src/hollowshelf/ui/book_form.py:420 src/hollowshelf/ui/book_form.py:465
 msgid "Cancel"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:406 src/hollowshelf/ui/book_form.py:453
+#: src/hollowshelf/ui/book_form.py:424 src/hollowshelf/ui/book_form.py:476
 msgid "Delete"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:412 src/hollowshelf/ui/common.py:158
+#: src/hollowshelf/ui/book_form.py:430 src/hollowshelf/ui/common.py:158
 #: src/hollowshelf/ui/settings.py:142 src/hollowshelf/ui/settings.py:168
 msgid "Save"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:423
+#: src/hollowshelf/ui/book_form.py:441
 msgid "Title is required"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:427
+#: src/hollowshelf/ui/book_form.py:444
+msgid "Check the dates: use YYYY, YYYY-MM or YYYY-MM-DD"
+msgstr ""
+
+#: src/hollowshelf/ui/book_form.py:447
+msgid "The ISBN may have a typo. Please check it."
+msgstr ""
+
+#: src/hollowshelf/ui/book_form.py:450
 msgid "Book added"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:432 src/hollowshelf/ui/settings.py:139
+#: src/hollowshelf/ui/book_form.py:455 src/hollowshelf/ui/settings.py:139
 #: src/hollowshelf/ui/settings.py:165
 msgid "Saved"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:440
+#: src/hollowshelf/ui/book_form.py:463
 msgid "Delete this book and all its notes?"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:450
+#: src/hollowshelf/ui/book_form.py:473
 msgid "Deleted"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:464
+#: src/hollowshelf/ui/book_form.py:487
 msgid "Reading journal"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:473
+#: src/hollowshelf/ui/book_form.py:496
 msgid "No notes yet."
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:494
+#: src/hollowshelf/ui/book_form.py:517
 msgid "Type"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:508
+#: src/hollowshelf/ui/book_form.py:531
 msgid "Write something first"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:513
+#: src/hollowshelf/ui/book_form.py:536
 msgid "Note added"
 msgstr ""
 
-#: src/hollowshelf/ui/book_form.py:515
+#: src/hollowshelf/ui/book_form.py:538
 msgid "Add note"
 msgstr ""
 

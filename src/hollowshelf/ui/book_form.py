@@ -11,8 +11,11 @@ from nicegui import run, ui
 from .. import config, covers, state
 from ..book_client import BookClient, BookResult, FailureReason, OnFailure
 from ..i18n import _
+from ..validation import is_date, is_isbn
 from . import common
 
+_DATES = ("publication_date", "acquired_date")
+_CHECKED = ("isbn13", *_DATES)
 _MEDIA_TO_FORMAT = {"print": "physical", "ebook": "ebook", "audiobook": "audiobook"}
 
 
@@ -187,6 +190,8 @@ def _apply(res: BookResult, f: dict) -> None:
     f["page_count"].value = res.page_count
     if res.media in _MEDIA_TO_FORMAT:
         f["format"].value = _MEDIA_TO_FORMAT[res.media]
+    for key in _CHECKED:
+        f[key].validate()
     ui.notify(_("Filled from “{title}”").format(title=res.title))
 
 
@@ -254,28 +259,29 @@ def _form_card(f: dict, book: Optional[dict]) -> Callable[[], Awaitable[None]]:
             )
 
         with ui.row().classes("w-full gap-3 flex-wrap"):
-            f["isbn13"] = ui.input("ISBN-13", value=b.get("isbn13") or "").classes(
-                "w-48"
-            )
+            f["isbn13"] = ui.input(
+                "ISBN-13", value=b.get("isbn13") or "", validation=_isbn_problem
+            ).classes("w-48")
             f["publisher"] = ui.input(
                 _("Publisher"), value=b.get("publisher") or ""
             ).classes("w-56")
-            f["publication_date"] = (
-                ui.input(
-                    _("Published"),
-                    value=b.get("publication_date") or "",
-                )
-                .props("placeholder=YYYY or YYYY-MM-DD")
-                .classes("w-40")
-            )
-            f["acquired_date"] = (
-                ui.input(
-                    _("Acquired"),
-                    value=b.get("acquired_date") or "",
-                )
-                .props("placeholder=YYYY-MM-DD")
-                .classes("w-40")
-            )
+            f["publication_date"] = ui.input(
+                _("Published"),
+                value=b.get("publication_date") or "",
+                placeholder=_("YYYY"),
+                validation=_date_problem,
+            ).classes("w-40")
+            f["acquired_date"] = ui.input(
+                _("Acquired"),
+                value=b.get("acquired_date") or "",
+                placeholder=_("YYYY-MM-DD"),
+                validation=_date_problem,
+            ).classes("w-40")
+            for key in _CHECKED:
+                # On leaving the field: half-typed input isn't wrong yet.
+                f[key].without_auto_validation()
+                f[key].on("blur", f[key].validate)
+                f[key].validate()  # a wrong ISBN can have been saved before
 
         with ui.row().classes("w-full gap-3 flex-wrap"):
             f["page_count"] = ui.number(
@@ -336,6 +342,17 @@ def _form_card(f: dict, book: Optional[dict]) -> Callable[[], Awaitable[None]]:
         cover_problem.visible = not stored
 
     return store_cover
+
+
+def _isbn_problem(value: Optional[str]) -> Optional[str]:
+    """Only a hint: some books were printed with a wrong ISBN."""
+    text = (value or "").strip()
+    return None if not text or is_isbn(text) else _("Not a valid ISBN")
+
+
+def _date_problem(value: Optional[str]) -> Optional[str]:
+    text = (value or "").strip()
+    return None if not text or is_date(text) else _("Not a valid date")
 
 
 def _markdown_field(label: str, value: str):
@@ -423,6 +440,11 @@ async def _save(
     if not (data["title"] or "").strip():
         ui.notify(_("Title is required"), type="warning")
         return
+    if not all([f[key].validate() for key in _DATES]):
+        ui.notify(_("Check the dates: use YYYY, YYYY-MM or YYYY-MM-DD"), type="warning")
+        return
+    if not f["isbn13"].validate():
+        ui.notify(_("The ISBN may have a typo. Please check it."), type="warning")
     if book_id is None:
         new_id = state.db.create_book(data)
         ui.notify(_("Book added"), type="positive")
