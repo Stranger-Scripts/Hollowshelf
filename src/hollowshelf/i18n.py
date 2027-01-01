@@ -2,8 +2,8 @@
 
 Runtime translation uses the standard-library ``gettext`` module, so there is no
 runtime dependency: the compiled ``.mo`` catalogs under
-``locales/<lang>/LC_MESSAGES/`` are produced from ``.po`` sources with Babel,
-which is only needed at development time (see ``babel.cfg`` and the README).
+``locales/<lang>/LC_MESSAGES/`` are produced from ``.po`` sources with Babel
+when the package is installed (``setup.py``; see ``babel.cfg`` for the workflow).
 
 The active language is stored per client in ``app.storage.user`` so it survives
 page reloads and app restarts, and it is resolved *fresh on every* ``_()`` call.
@@ -14,9 +14,12 @@ That is what lets the header toggle flip the language and a plain
 from __future__ import annotations
 
 import gettext as _gettext
+import logging
 from pathlib import Path
 
 from nicegui import app, context
+
+log = logging.getLogger(__name__)
 
 DOMAIN = "hollowshelf"
 LOCALE_DIR = Path(__file__).resolve().parent / "locales"
@@ -35,7 +38,12 @@ def _catalog(lang: str) -> _gettext.NullTranslations:
         try:
             cat = _gettext.translation(DOMAIN, LOCALE_DIR, languages=[lang])
         except FileNotFoundError:
-            # English, or a not-yet-compiled catalog: identity translation.
+            # English needs no catalog; any other language stays in English.
+            if lang != DEFAULT_LANG:
+                log.warning(
+                    "No compiled translations for %r: run `uv sync` to create them",
+                    lang,
+                )
             cat = _gettext.NullTranslations()
         _catalogs[lang] = cat
     return cat

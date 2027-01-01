@@ -19,7 +19,10 @@ dependencies = [
 hollowshelf = "hollowshelf.cli:main"
 
 [build-system]
-requires = ["setuptools>=77"] # >=77 for the PEP 639 SPDX license field
+requires = [
+    "setuptools>=77", # >=77 for the PEP 639 SPDX license field
+    "babel>=2.18.0", # setup.py compiles the translations
+]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
@@ -30,6 +33,14 @@ hollowshelf = [
     "collection_schema.sql",
     "locales/*/LC_MESSAGES/*.mo",
     "locales/*/LC_MESSAGES/*.po",
+]
+
+# Reinstall, and so recompile the translations, when one of these changes.
+[tool.uv]
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "setup.py" },
+    { file = "src/hollowshelf/locales/**/*.po" },
 ]
 
 [dependency-groups]

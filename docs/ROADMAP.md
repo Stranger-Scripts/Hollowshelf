@@ -31,7 +31,7 @@ M2 and M3 can be swapped if export and restore feel more urgent than scanning.
 | # | Task | Ref | Status |
 |---|------|-----|--------|
 | 0.1 | Commit the i18n infrastructure on `de-translation` so the branch is self-consistent. Completing the translations stays in M3. | UI-002 | **Done** (merged to `main` in PR #2; `i18n.py`, `locales/`, `babel.cfg` and the `.pot` template are tracked) |
-| 0.2 | Decide on `.mo` handling (commit them, or compile in a build step). Make `.gitignore` and `pyproject.toml` agree. | UI-002 | **Done** (compile step: `.mo` gitignored as build artifacts, compile command documented in `babel.cfg`, `.pot` tracked) |
+| 0.2 | Decide on `.mo` handling (commit them, or compile in a build step). Make `.gitignore` and `pyproject.toml` agree. | UI-002 | **Done** (compile step: `.mo` gitignored as build artifacts and compiled by `setup.py` on every install, `.pot` tracked) |
 | 0.3 | Add `.nicegui/` to `.gitignore`. Delete the stray root `book_cache.db`. | DATA-001 | **Done** (both ignored; no stray file) |
 | 0.4 | Add `pytest` to the dev dependencies. Create `tests/` with a DB smoke test. | NFR-006 | **Done** (merged in PR #4; 16 tests pass) |
 | 0.5 | Get `ruff check` and `ruff format --check` passing. CI green. | NFR-006 | **Done** (CI green on `main` since PR #4) |
