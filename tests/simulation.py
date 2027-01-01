@@ -43,6 +43,12 @@ def field(user: User, label: str) -> ui.input:
     return newest(user.find(kind=ui.input, content=label).elements)
 
 
+def lookup_field(user: User, label: str) -> ui.input:
+    """The field in the lookup card, which comes before the form on the page."""
+    fields = user.find(kind=ui.input, content=label).elements
+    return min(fields, key=lambda element: element.id)
+
+
 def grid(user: User) -> ui.aggrid:
     [element] = user.find(ui.aggrid).elements
     return element

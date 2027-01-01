@@ -89,9 +89,9 @@ src/hollowshelf/
 ## Notes
 
 - The book APIs are free and need no key. Lookups are cached in `book_cache.db`
-  (see the table above) for 30 days, and run off the UI thread (`run.io_bound`)
-  so the window never freezes. All sources are asked at the same time, and
-  results appear as each one answers.
+  (see the table above) for 30 days ("not found" for one day), and run off the UI
+  thread (`run.io_bound`) so the window never freezes. All sources are asked at
+  the same time, and results appear as each one answers.
 - Audiobook/format detection from the APIs is only a hint — correct it in the form.
 - `native=True` uses `pywebview`; on Linux it needs a webview backend
   (e.g. `python3-gi gir1.2-webkit2-4.1`, or install `pywebview[qt]`).

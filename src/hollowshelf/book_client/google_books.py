@@ -25,9 +25,9 @@ class GoogleBooksClient(MetadataProvider):
     label = "Google Books"
 
     def by_isbn(self, isbn: str) -> Optional[BookResult]:
-        data = self._get_json(_VOLUMES_URL, self._params({"q": f"isbn:{isbn}"}))
-        items = (data or {}).get("items")
-        return self._normalize(items[0]) if items else None
+        params = self._params({"q": f"isbn:{isbn}"})
+        data = self._get_json(_VOLUMES_URL, params, "items")
+        return self._normalize(data["items"][0]) if data else None
 
     def search(self, title, author, language, limit) -> list[BookResult]:
         q = f"intitle:{title}"
@@ -36,8 +36,8 @@ class GoogleBooksClient(MetadataProvider):
         params = {"q": q, "maxResults": min(limit, 40)}
         if language and language in _LANG_GB:
             params["langRestrict"] = _LANG_GB[language]
-        data = self._get_json(_VOLUMES_URL, self._params(params))
-        return [self._normalize(it) for it in (data or {}).get("items", [])]
+        data = self._get_json(_VOLUMES_URL, self._params(params), "items")
+        return [self._normalize(it) for it in data["items"]] if data else []
 
     def _params(self, params: dict) -> dict:
         # Keyless access shares a small daily quota and 429s easily; supplying

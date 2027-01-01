@@ -52,8 +52,8 @@ provider adds its full latency to every lookup.
 Implemented: P1 (concurrent providers, locked cache), P2 (authors fetched in
 parallel), P6 (per-provider timeout and deadline, progressive results) and P7
 (`-M` covers in result cards). P3 and P4 weren't needed to meet the target.
-P5 (negative cache) belongs to LKP-004 and P8 (failure messages) to LKP-003;
-both are still open.
+P5 (negative cache) and P8 (failure messages) followed later, in LKP-004 and
+LKP-003.
 
 Measured on the Windows dev machine: 3 ISBNs × 5 runs, empty cache each run.
 "First result" is what the user waits for; before, nothing was shown until

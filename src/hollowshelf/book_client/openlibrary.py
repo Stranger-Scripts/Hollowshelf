@@ -69,8 +69,8 @@ class OpenLibraryClient(MetadataProvider):
         if language and language in _LANG_OL:
             params["language"] = _LANG_OL[language]
 
-        data = self._get_json("https://openlibrary.org/search.json", params)
-        if not data or not data.get("docs"):
+        data = self._get_json("https://openlibrary.org/search.json", params, "docs")
+        if not data:
             return []
 
         out = []
